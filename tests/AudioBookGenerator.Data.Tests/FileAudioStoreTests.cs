@@ -79,30 +79,37 @@ public sealed class FileAudioStoreTests : IAsyncLifetime
         _store.DeleteLines(Project, book: null);
     }
 
-    [Fact]
-    public void The_wav_file_is_the_audio_until_the_mp3_file_is_complete()
+    [Theory]
+    [InlineData(AudioFormat.Mp3, "01 - Chapter 1.mp3")]
+    [InlineData(AudioFormat.M4a, "01 - Chapter 1.m4a")]
+    [InlineData(AudioFormat.Flac, "01 - Chapter 1.flac")]
+    [InlineData(AudioFormat.Opus, "01 - Chapter 1.opus")]
+    public void The_wav_file_is_the_audio_until_the_other_file_is_complete(AudioFormat format, string name)
     {
         Assert.Null(_store.FindAudio(Project, s_first));
         string wav = _store.SaveAudio(Project, s_first, [1]);
-        string mp3 = _store.AudioFile(Project, s_first, "mp3");
-        Assert.Equal(Path.Combine(AudioFolder, "01 - Chapter 1.mp3"), mp3);
+        string other = _store.AudioFile(Project, s_first, format);
+        Assert.Equal(Path.Combine(AudioFolder, name), other);
 
-        File.WriteAllBytes(mp3, [2]);
+        File.WriteAllBytes(other, [2]);
         Assert.Equal(wav, _store.FindAudio(Project, s_first));
-        _store.DeleteWav(Project, s_first);
+        _store.DeleteWav(Project, s_first, format);
 
-        Assert.Equal(mp3, _store.FindAudio(Project, s_first));
+        Assert.Equal(other, _store.FindAudio(Project, s_first));
         Assert.False(File.Exists(wav));
         _store.SaveAudio(Project, s_first, [3]);
         Assert.Equal(wav, _store.FindAudio(Project, s_first));
+        Assert.False(File.Exists(other));
     }
 
-    [Fact]
-    public void Without_an_mp3_file_the_wav_file_is_never_deleted()
+    [Theory]
+    [InlineData(AudioFormat.Mp3)]
+    [InlineData(AudioFormat.Wav)]
+    public void Without_another_file_the_wav_file_is_never_deleted(AudioFormat format)
     {
         string wav = _store.SaveAudio(Project, s_first, [1]);
 
-        _store.DeleteWav(Project, s_first);
+        _store.DeleteWav(Project, s_first, format);
 
         Assert.Equal(wav, _store.FindAudio(Project, s_first));
     }

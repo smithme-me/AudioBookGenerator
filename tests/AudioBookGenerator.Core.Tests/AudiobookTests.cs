@@ -27,6 +27,7 @@ public sealed class AudiobookTests
     private readonly FakePrograms _programs = new();
     private readonly FakeServerManager _servers;
     private readonly List<AudiobookProgress> _reports = [];
+    private AudioFormat _format = AudioFormat.Mp3;
 
     public AudiobookTests()
     {
@@ -41,11 +42,11 @@ public sealed class AudiobookTests
 
     private Task<AudiobookResult> RunAsync(string text, SpeechServer speech)
     {
-        var data = new DataClients(_projects, _audio, new FakeBookReader(), _model, _speech, _servers);
+        var data = new DataClients(_projects, _audio, new FakeBookReader(), new FakeRecordingReader(), _model, _speech, _servers);
         var maker = new AudiobookMaker(data, new SpeechHost(_speech, _servers, TimeProvider.System), _programs);
         var server = new SpeechServers(speech, speech);
         ChapterText[] chapters = [new("Chapter 1", text)];
-        var request = new AudiobookRequest(Project, new Book("Stone Lantern"), chapters, new ModelServer("ollama", "a", "m"), server);
+        var request = new AudiobookRequest(Project, new Book("Stone Lantern"), chapters, new ModelServer("ollama", "a", "m"), server, _format);
 
         return maker.RunAsync(request, _reports.Add, TestContext.Current.CancellationToken);
     }
@@ -263,14 +264,59 @@ public sealed class AudiobookTests
     }
 
     [Fact]
-    public async Task Without_ffmpeg_the_audio_is_a_wav_file()
+    public async Task A_wav_file_needs_no_ffmpeg()
     {
+        _format = AudioFormat.Wav;
         _programs.Result = new ProgramResult(ProgramResult.NotFound, "", "no such program");
 
         AudiobookResult result = await RunAsync(Text);
 
-        Assert.False(result.IsCompressed);
+        Assert.True(result.IsConverted);
         Assert.Equal(["Stone Lantern/Chapter 1.wav"], result.Files);
+        Assert.Empty(_programs.Runs);
+    }
+
+    [Fact]
+    public async Task Without_ffmpeg_another_type_stops_before_the_work_starts()
+    {
+        _programs.Result = new ProgramResult(ProgramResult.NotFound, "", "no such program");
+
+        DataException error = await Assert.ThrowsAsync<DataException>(() => RunAsync(Text));
+
+        Assert.StartsWith("MP3 files need the program ffmpeg", error.Message, StringComparison.Ordinal);
+        Assert.Empty(_model.Questions);
+        Assert.Empty(_servers.Commands);
+        Assert.Empty(_audio.Audio);
+    }
+
+    [Fact]
+    public async Task A_type_that_ffmpeg_cannot_make_leaves_the_wav_file()
+    {
+        _programs.Result = new ProgramResult(1, "", "Unknown encoder");
+
+        AudiobookResult result = await RunAsync(Text);
+
+        Assert.False(result.IsConverted);
+        Assert.Equal(["Stone Lantern/Chapter 1.wav"], result.Files);
+    }
+
+    [Theory]
+    [InlineData(AudioFormat.Mp3, "libmp3lame", "mp3")]
+    [InlineData(AudioFormat.M4a, "aac", "m4a")]
+    [InlineData(AudioFormat.Flac, "flac", "flac")]
+    [InlineData(AudioFormat.Opus, "libopus", "opus")]
+    public async Task Each_type_has_its_codec_and_the_names_of_the_chapter(AudioFormat format, string codec, string extension)
+    {
+        _format = format;
+
+        AudiobookResult result = await RunAsync(Text);
+
+        Assert.Equal([$"Stone Lantern/Chapter 1.{extension}"], result.Files);
+        IReadOnlyList<string> arguments = _programs.Runs[^1];
+        Assert.Equal(codec, arguments[arguments.ToList().IndexOf("-codec:a") + 1]);
+        Assert.Contains("title=Chapter 1", arguments);
+        Assert.Contains("album=Stone Lantern", arguments);
+        Assert.Equal(result.Files[0], arguments[^1]);
     }
 
     [Fact]

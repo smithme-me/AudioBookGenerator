@@ -58,6 +58,141 @@ public sealed class VoicesTests : IAsyncLifetime
         Assert.Null(Profile.Voice.Hint);
     }
 
+    private Task ImportAsync(string? file, string? words)
+    {
+        _dialogs.PickedFile = file;
+        _dialogs.Import = words is null ? null : i => i.Words = words;
+        return Profile.Voice.ImportCommand.ExecuteAsync(null);
+    }
+
+    [Fact]
+    public async Task An_imported_file_is_a_sample_that_is_used_and_plays_at_once()
+    {
+        await MakeAsync("One.");
+
+        await ImportAsync("My voice.mp3", "I am here.");
+
+        Assert.Equal(["Imported from My voice.mp3", "One."], Profile.Voice.Samples.Select(s => s.Description));
+        Assert.Equal([true, false], Profile.Voice.Samples.Select(s => s.IsUsed));
+        VoiceTake take = Saved.Voices[1];
+        Assert.Equal(("I am here.", null), (take.Text, take.Seed));
+        Assert.Equal($"Malin/{take.Id}.wav", _services.Player.Playing);
+        Assert.Single(_services.Speech.Designed);
+        Assert.Equal((false, null), (Profile.Voice.IsBusy, Profile.Voice.Error));
+    }
+
+    [Theory]
+    [InlineData(null, "Words.", 0)]
+    [InlineData("voice.mp3", null, 1)]
+    public async Task A_cancel_of_the_import_adds_no_sample(string? file, string? words, int reads)
+    {
+        await ImportAsync(file, words);
+
+        Assert.Equal(reads, _services.Recordings.Paths.Count);
+        Assert.Empty(Saved.Voices);
+        Assert.Empty(_services.Audio.Takes);
+        Assert.Equal((false, null), (Profile.Voice.IsBusy, Profile.Voice.Error));
+    }
+
+    [Fact]
+    public async Task A_file_that_cannot_be_read_says_why_and_opens_no_dialog()
+    {
+        _services.Recordings.Error = new DataException("No sound.", innerException: null);
+
+        await ImportAsync("voice.mp3", "Words.");
+
+        Assert.Equal("No sound.", Profile.Voice.Error);
+        Assert.Empty(_dialogs.Imports);
+        Assert.Empty(Saved.Voices);
+        Assert.False(Profile.Voice.IsBusy);
+    }
+
+    /// <summary>8 seconds: the level of each second is its number.</summary>
+    private static byte[] Steps() => new Wave(1000, [.. Enumerable.Range(0, 8000).Select(i => (short)((1 + (i / 1000)) * 1000))]).ToFile();
+
+    [Fact]
+    public async Task The_user_hears_and_imports_only_the_marked_part()
+    {
+        _services.Recordings.Sound = Steps();
+        Wave? heard = null;
+        _dialogs.PickedFile = "voice.mp3";
+        _dialogs.Import = i =>
+        {
+            i.StartText = "2";
+            i.EndText = "0:06,0";
+            i.PlayCommand.Execute(null);
+            Assert.Equal("Malin/import.wav", _services.Player.Playing);
+            heard = Wave.Read(_services.Audio.Takes["import"]);
+        };
+
+        await Profile.Voice.ImportCommand.ExecuteAsync(null);
+
+        Assert.Equal<(double?, short?, short?)>((4, 3000, 6000), (heard?.Length.TotalSeconds, heard?.Samples[0], heard?.Samples[^1]));
+        string id = Assert.Single(Saved.Voices).Id;
+        Assert.Equal([id], _services.Audio.Takes.Keys);
+        Assert.Equal(4, Wave.Read(_services.Audio.Takes[id]).Length.TotalSeconds, 0.01);
+        Assert.Equal($"Malin/{id}.wav", _services.Player.Playing);
+    }
+
+    [Theory]
+    [InlineData("", "0:02.0")]
+    [InlineData("abc", "0:02.0")]
+    [InlineData("NaN", "0:02.0")]
+    [InlineData("-3", "0:02.0")]
+    [InlineData("1:2:3", "0:02.0")]
+    [InlineData("0:03.26", "0:03.3")]
+    [InlineData(" 4,5 ", "0:04.5")]
+    [InlineData("9:99", "0:05.0")]
+    public async Task A_typed_start_that_is_no_time_changes_nothing(string typed, string shown)
+    {
+        _services.Recordings.Sound = Steps();
+        await ImportAsync("voice.mp3", words: null);
+        SampleImportViewModel import = Assert.Single(_dialogs.Imports);
+        import.Start = 2;
+
+        import.StartText = typed;
+
+        Assert.Equal((shown, "0:08.0"), (import.StartText, import.EndText));
+    }
+
+    [Fact]
+    public async Task A_marked_part_that_is_silent_keeps_the_dialog_open()
+    {
+        short[] silence = new short[10_000];
+        _services.Recordings.Sound = new Wave(1000, [.. Enumerable.Repeat((short)3000, 5000), .. silence]).ToFile();
+        await ImportAsync("voice.mp3", words: null);
+        SampleImportViewModel import = Assert.Single(_dialogs.Imports);
+        bool isClosed = false;
+        import.RequestClose += (_, _) => isClosed = true;
+        import.Start = 8;
+
+        await import.ConfirmCommand.ExecuteAsync(null);
+        Assert.False(isClosed);
+        Assert.Contains("too short", import.Error, StringComparison.Ordinal);
+
+        import.Start = 0;
+        await import.ConfirmCommand.ExecuteAsync(null);
+        Assert.True(isClosed);
+        Assert.Null(import.Error);
+    }
+
+    [Fact]
+    public async Task An_imported_sample_without_words_cannot_copy_the_style()
+    {
+        await ImportAsync("voice.mp3", "");
+        VoiceSettingsViewModel settings = Profile.Voice.Settings;
+
+        Profile.Voice.CustomizeCommand.Execute(Assert.Single(Saved.Voices).Id);
+        settings.ResetCommand.Execute(null);
+        Assert.Equal((false, false), (settings.CanCopyStyle, settings.CopiesStyle));
+        await Profile.Voice.RehearseCommand.ExecuteAsync(null);
+
+        Assert.False(Assert.Single(_services.Speech.Settings).CopiesStyle);
+        await ImportAsync("voice.mp3", "Words.");
+        Profile.Voice.CustomizeCommand.Execute(Saved.Voices[1].Id);
+        Assert.Equal((true, true), (settings.CanCopyStyle, settings.CopiesStyle));
+    }
+
     [Fact]
     public async Task The_user_picks_and_deletes_samples()
     {
@@ -295,7 +430,7 @@ public sealed class VoicesTests : IAsyncLifetime
         await _main.RefreshCommand.ExecuteAsync(null);
         _main.Characters.Selected = _main.Characters.Rows.Single(r => r.Name == "Joel");
 
-        Profile.Voice.ListOthersCommand.Execute(null);
+        Profile.Voice.IsFromOther = true;
         Profile.Voice.Others[1].UseCommand.Execute(null);
 
         VoiceTake copy = Assert.Single(_services.Projects.GetCharacters(Project).Single(c => c.Name == "Joel").Voices);
@@ -443,7 +578,7 @@ public sealed class VoicesTests : IAsyncLifetime
         await _main.RefreshCommand.ExecuteAsync(null);
         _main.Characters.Selected = _main.Characters.Rows.Single(r => r.Name == "Joel");
         Assert.Empty(Profile.Voice.Others);
-        Profile.Voice.ListOthersCommand.Execute(null);
+        Profile.Voice.IsFromOther = true;
         Assert.Equal(["Malin, sample 1", "Malin, sample 2"], Profile.Voice.Others.Select(o => o.Title));
         return Profile.Voice.Others[0];
     }
@@ -477,15 +612,65 @@ public sealed class VoicesTests : IAsyncLifetime
         await Profile.AddPersonaCommand.ExecuteAsync(null);
         await MakeAsync("Cold.");
 
-        Profile.Voice.ListOthersCommand.Execute(null);
+        Profile.Voice.IsFromOther = true;
         Assert.Single(Profile.Voice.Others).UseCommand.Execute(null);
         Assert.Equal([("One.", true), ("Cold.", false)], Profile.Voice.Samples.Select(s => (s.Description, s.IsUsed)));
 
         Profile.SelectedPersona = null;
-        Profile.Voice.ListOthersCommand.Execute(null);
+        Profile.Voice.IsFromOther = true;
         Assert.Equal(["Malin (Herald), sample 1", "Malin (Herald), sample 2"], Profile.Voice.Others.Select(o => o.Title));
         Profile.Voice.Others[0].UseCommand.Execute(null);
         Assert.Equal(["Cold.", "One."], Profile.Voice.Samples.Select(s => s.Description));
+    }
+
+    [Fact]
+    public async Task The_list_of_other_voices_follows_a_change_of_another_character()
+    {
+        _services.Projects.SaveCharacter(Project, SampleBook.Character("Joel"));
+        await _main.RefreshCommand.ExecuteAsync(null);
+        CharacterViewModel joel = _main.Characters.Rows.Single(r => r.Name == "Joel");
+        joel.Voice.IsFromOther = true;
+        Assert.Empty(joel.Voice.Others);
+        _main.Characters.Selected = _main.Characters.Rows.Single(r => r.Name == "Malin");
+        await MakeAsync("One.");
+
+        _main.Characters.Selected = joel;
+
+        Assert.Equal("Malin, sample 1", Assert.Single(joel.Voice.Others).Title);
+        joel.Voice.IsWritten = true;
+        Assert.Empty(joel.Voice.Others);
+    }
+
+    [Fact]
+    public void Only_a_chosen_option_changes_where_the_voice_comes_from()
+    {
+        VoiceViewModel voice = Profile.Voice;
+        Assert.Equal((VoiceSource.Text, true), (voice.Source, voice.IsDescribed));
+
+        voice.IsFromFile = true;
+        voice.IsWritten = false;
+        voice.IsGuided = false;
+
+        Assert.Equal((VoiceSource.File, false), (voice.Source, voice.IsDescribed));
+        Assert.Empty(Saved.Voices);
+        Assert.False(Saved.IsEdited);
+    }
+
+    [Fact]
+    public void A_description_from_the_model_does_not_close_the_import()
+    {
+        Profile.Voice.IsFromFile = true;
+        Character written = Saved with { Fields = new Dictionary<CharacterField, string> { [CharacterField.VoiceDescription] = "A male voice." } };
+        _services.Projects.SaveCharacter(Project, written with { Voice = new VoiceTraits { Gender = VoiceGender.Male } });
+
+        _main.Characters.Reload();
+
+        Assert.Equal("Male", Profile.Voice.Guide.Gender);
+        Assert.True(Profile.Voice.IsFromFile);
+
+        Profile.Voice.UseSeedCommand.Execute(42);
+
+        Assert.Equal((VoiceSource.Guide, "42"), (Profile.Voice.Source, Profile.Voice.Seed));
     }
 
     [Fact]
@@ -566,7 +751,7 @@ public sealed class VoicesTests : IAsyncLifetime
         Assert.Equal([false, true], chapters.Select(c => c.IsChecked));
         page.PlayAudioCommand.Execute(chapters[1]);
         page.PlayAudioCommand.Execute(chapters[0]);
-        Assert.Equal(["Stone Lantern/Chapter 1.mp3"], _dialogs.Files);
+        Assert.Equal(["Stone Lantern/Chapter 1.wav"], _dialogs.Files);
     }
 
     [Fact]

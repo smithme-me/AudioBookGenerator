@@ -4,6 +4,12 @@ using AudioBookGenerator.Platform;
 
 namespace AudioBookGenerator.ViewModels.Characters;
 
-/// <summary>What a character needs to make, keep and play its voice samples.</summary>
+/// <summary>What a character needs to make, import, keep and play its voice samples.</summary>
 internal sealed record VoiceTools(
-    string Project, VoiceMaker Maker, SpeechHost Host, IAudioStore Audio, ISoundPlayer Player, SettingsViewModel Settings);
+    string Project,
+    VoiceMaker Maker,
+    SpeechHost Host,
+    IAudioStore Audio,
+    IRecordingReader Recordings,
+    ISoundPlayer Player,
+    SettingsViewModel Settings);

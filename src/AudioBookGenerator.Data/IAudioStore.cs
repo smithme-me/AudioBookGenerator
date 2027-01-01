@@ -33,12 +33,12 @@ public interface IAudioStore
     /// <summary>The place for the audio of a chapter, in a folder that exists.</summary>
     /// <param name="project">The project.</param>
     /// <param name="chapter">The chapter.</param>
-    /// <param name="extension">The type, such as <c>mp3</c>.</param>
-    string AudioFile(string project, ChapterRef chapter, string extension);
+    /// <param name="format">The type, which gives the extension.</param>
+    string AudioFile(string project, ChapterRef chapter, AudioFormat format);
 
     /// <summary>Replaces the audio of the chapter, of each type, with this WAV file.</summary>
     string SaveAudio(string project, ChapterRef chapter, byte[] wav);
 
-    /// <summary>For after the MP3 file is complete: while there is a WAV file, that is the audio of the chapter.</summary>
-    void DeleteWav(string project, ChapterRef chapter);
+    /// <summary>For after the file of this type is complete: while there is a WAV file, that is the audio of the chapter.</summary>
+    void DeleteWav(string project, ChapterRef chapter, AudioFormat format);
 }

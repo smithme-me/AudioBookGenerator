@@ -76,6 +76,24 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem Header="Audio">
+                <ScrollViewer Padding="0,0,12,0" Margin="16,0,0,0">
+                    <StackPanel Spacing="20" Margin="0,8">
+                        <StackPanel Classes="setting">
+                            <TextBlock Classes="header" Text="File type" />
+                            <ComboBox Name="FormatBox" ItemsSource="{Binding Audio.Formats}" SelectedIndex="{Binding Audio.Index}"
+                                      IsEnabled="{Binding Audio.CanChange}" MinWidth="160" AutomationProperties.Name="File type" />
+                            <TextBlock Classes="subtle" TextWrapping="Wrap"
+                                       Text="For the next audio that you make. WAV files are the largest: about 170 MB for each hour." />
+                            <StackPanel Name="FfmpegPanel" Spacing="6" IsVisible="{Binding Audio.IsMissing}">
+                                <TextBlock Classes="warning" TextWrapping="Wrap"
+                                           Text="The other types need the free program ffmpeg, which is not installed. Install it, and then start the app again." />
+                                <HyperlinkButton Content="Get ffmpeg" NavigateUri="https://ffmpeg.org/download.html" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="Projects">
                 <ScrollViewer Padding="0,0,12,0" Margin="16,0,0,0">
                     <StackPanel Spacing="20" Margin="0,8">
@@ -102,7 +120,7 @@
 
                         <StackPanel Classes="setting">
                             <TextBlock Classes="header" Text="Accent color" />
-                            <CheckBox Content="Use the system accent color" IsChecked="{Binding UseSystemAccent}" />
+                            <CheckBox Content="System accent color" IsChecked="{Binding UseSystemAccent}" />
                             <StackPanel Spacing="6" IsVisible="{Binding !UseSystemAccent}" Margin="0,4,0,0">
                                 <ItemsControl ItemsSource="{Binding AccentSwatches}">
                                     <ItemsControl.ItemsPanel>

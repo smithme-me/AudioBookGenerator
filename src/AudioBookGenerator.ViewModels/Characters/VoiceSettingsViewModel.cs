@@ -47,6 +47,9 @@ public sealed partial class VoiceSettingsViewModel : ObservableObject
         set => Change(Current with { CopiesStyle = value });
     }
 
+    /// <summary>False for an imported sample without its words.</summary>
+    public bool CanCopyStyle { get; private set; } = true;
+
     internal string? TakeId { get; private set; }
 
     internal VoiceSettings Current { get; private set; } = new();
@@ -55,6 +58,7 @@ public sealed partial class VoiceSettingsViewModel : ObservableObject
     {
         TakeId = take.Id;
         Title = title;
+        CanCopyStyle = VoiceDials.CanCopyStyle(take);
         Current = VoiceDials.Of(take);
         Refresh();
     }
@@ -113,7 +117,7 @@ public sealed partial class VoiceSettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Reset() => Change(new VoiceSettings());
+    private void Reset() => Change(new VoiceSettings { CopiesStyle = CanCopyStyle });
 
     private void Refresh()
     {
@@ -121,6 +125,7 @@ public sealed partial class VoiceSettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Language));
         OnPropertyChanged(nameof(CopiesStyle));
+        OnPropertyChanged(nameof(CanCopyStyle));
         foreach (VoiceDialViewModel dial in Dials)
         {
             dial.Refresh();

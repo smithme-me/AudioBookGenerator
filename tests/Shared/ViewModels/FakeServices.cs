@@ -17,7 +17,7 @@ internal sealed class FakeServices : IAppServices, IDisposable
         Settings = new SettingsStore(Path.Combine(_directory, "settings.json"));
         Paths = new PlatformPaths(_directory, Path.Combine(_directory, "Logs"));
         Servers = new FakeServerManager(Speech);
-        Data = new DataClients(Projects, Audio, Reader, Model, Speech, Servers);
+        Data = new DataClients(Projects, Audio, Reader, Recordings, Model, Speech, Servers);
         Platform = new FakePlatform(Programs, Player);
         SpeechHost = new SpeechHost(Speech, Servers, TimeProvider.System);
     }
@@ -25,6 +25,8 @@ internal sealed class FakeServices : IAppServices, IDisposable
     public FakeProjectStore Projects { get; } = new();
 
     public FakeBookReader Reader { get; } = new();
+
+    public FakeRecordingReader Recordings { get; } = new();
 
     public FakeLanguageModel Model { get; } = new();
 

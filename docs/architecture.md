@@ -114,9 +114,12 @@ app, because the lower layers cannot read one without reflection. A narrator who
 2. `Roles` gives the character for each line. The narrator and the people without a profile are characters too.
    `Narrators` puts the character that tells the chapter in place of the standard narrator, after the script is saved. So
    another persona needs no new script; another character does, because the question says who "I" is. The choice is a `Narration` in the profile.
-3. `Takes` picks the voice sample. `VoiceMaker` makes one when there is none, or copies one from someone else.
+3. `Takes` picks the voice sample. `VoiceMaker` makes one when there is none, copies one from someone else, or
+   imports a part of an audio file. `RecordingReader` converts the file with `ffmpeg`, `Recording` gives the levels for the
+   picture (`WaveStrip`) and cuts the part, and `SampleRange` has the limits.
 4. Each line is spoken in the voice of its sample, and saved with a hash of the sample and the words.
-5. `Wave` cuts the silence, gives all lines the same level, and joins them. `ffmpeg` makes the MP3 file.
+5. `Wave` cuts the silence, gives all lines the same level, and joins them to a WAV file. For another type of the settings, `AudioConverter` makes the file with
+   `ffmpeg`; if the program is missing, the run stops before the first step.
 
 Each of the two speech models has its own provider of `ait-cli-tts`, which the user chooses (`SpeechServers`). `SpeechHost` gives the
 endpoint for a job. For a server that TTS Server Manager manages, it also reads the address from the list and starts the server. A

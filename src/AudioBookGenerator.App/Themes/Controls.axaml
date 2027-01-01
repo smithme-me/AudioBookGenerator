@@ -85,6 +85,13 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <Style Selector="HyperlinkButton">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="ToolTip.Tip" Value="{Binding $self.NavigateUri}" />
+    </Style>
+
     <!-- An icon beside a text button, with the same box and height. -->
     <Style Selector="Button.icon">
         <Setter Property="Width" Value="36" />

@@ -1,3 +1,4 @@
+using AudioBookGenerator.ViewModels.Characters;
 using AudioBookGenerator.ViewModels.Interfaces;
 
 namespace AudioBookGenerator.ViewModels.Tests;
@@ -32,6 +33,15 @@ internal sealed class FakeDialogs : IDialogs
     /// <summary>Empty is a cancel.</summary>
     public IReadOnlyList<string> PickedFiles { get; set; } = [];
 
+    /// <summary>The answer of <see cref="PickFileAsync"/>. Null is a cancel.</summary>
+    public string? PickedFile { get; set; }
+
+    /// <summary>What the user does in the import dialog before the import. Null is a cancel.</summary>
+    public Action<SampleImportViewModel>? Import { get; set; }
+
+    /// <summary>The recordings that the import dialog showed.</summary>
+    public List<SampleImportViewModel> Imports { get; } = [];
+
     /// <summary>The labels of the questions for a text.</summary>
     public List<string> Labels { get; } = [];
 
@@ -65,7 +75,19 @@ internal sealed class FakeDialogs : IDialogs
         return Task.CompletedTask;
     }
 
+    public async Task ShowImportAsync(SampleImportViewModel import)
+    {
+        Imports.Add(import);
+        if (Import is not null)
+        {
+            Import(import);
+            await import.ConfirmCommand.ExecuteAsync(null);
+        }
+    }
+
     public Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<string> extensions) => Task.FromResult(PickedFiles);
+
+    public Task<string?> PickFileAsync(string title, string kind, IReadOnlyList<string> extensions) => Task.FromResult(PickedFile);
 
     public Task ShowSettingsAsync(SettingsViewModel settings)
     {

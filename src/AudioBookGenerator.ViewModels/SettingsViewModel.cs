@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using AudioBookGenerator.Core.Audiobooks;
 using AudioBookGenerator.Core.Settings;
 using AudioBookGenerator.Core.Voices;
 using AudioBookGenerator.Data;
@@ -9,13 +10,16 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AudioBookGenerator.ViewModels;
 
-/// <summary>The settings dialog: the look, the library folder, the text model and the speech servers. A change is saved at once.</summary>
+/// <summary>The settings dialog: the look, the projects, the models and the audio files. A change is saved at once.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     public const double MaxTransparency = 80;
 
     /// <summary>The place of the speech tab in the dialog.</summary>
     public const int SpeechTab = 1;
+
+    /// <summary>The place of the audio tab in the dialog.</summary>
+    public const int AudioTab = 2;
 
     /// <summary>The Windows default blue: the first color offered when the user turns the OS accent color off.</summary>
     public const string DefaultAccent = "#0078D4";
@@ -60,6 +64,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Providers = [_provider];
         Key = new ApiKeyViewModel(() => KeyName, SaveKeyAsync);
         Test = new ModelTestViewModel(services.Data.Model, () => ModelServer);
+        Audio = new AudioFormatViewModel(_settings.AudioFormat, new AudioConverter(services.Platform.Programs), SaveFormat);
         DesignServer = new SpeechServerViewModel(SpeechKind.Design, _settings.DesignServer, services.Data, SaveServers, ListServers);
         CloneServer = new SpeechServerViewModel(SpeechKind.Clone, _settings.CloneServer, services.Data, SaveServers, ListServers);
     }
@@ -204,6 +209,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Speaks the book.</summary>
     public SpeechServerViewModel CloneServer { get; }
 
+    /// <summary>The files that the app makes.</summary>
+    public AudioFormatViewModel Audio { get; }
+
     internal SpeechServers SpeechServers => new(DesignServer.Server, CloneServer.Server);
 
     /// <summary>The project that opens at the next start.</summary>
@@ -339,6 +347,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Only when the user looks at the servers: the question can start WSL.</summary>
     partial void OnTabChanged(int value)
     {
+        if (value == AudioTab)
+        {
+            Audio.LookCommand.Execute(null);
+        }
+
         if (value == SpeechTab)
         {
             if (DesignServer.UsesManager || CloneServer.UsesManager)
@@ -405,6 +418,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     private void ListServers() => ListServersCommand.Execute(null);
+
+    private void SaveFormat() => Save(_settings with { AudioFormat = Audio.Format });
 
     private void SaveServers() => Save(_settings with { DesignServer = DesignServer.Server, CloneServer = CloneServer.Server });
 

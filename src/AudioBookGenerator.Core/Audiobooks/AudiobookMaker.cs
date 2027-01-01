@@ -23,27 +23,37 @@ public sealed class AudiobookMaker(DataClients data, SpeechHost host, IPrograms 
     private readonly ScriptWriter _writer = new(data.Model, data.Audio);
     private readonly VoiceMaker _voices = new(data, host);
     private readonly VoiceReader _reader = new(data.Speech);
+    private readonly AudioConverter _converter = new(programs);
 
-    /// <exception cref="DataException">A server gave no usable answer, or a file cannot be written.</exception>
+    /// <exception cref="DataException">A server gave no usable answer, a file cannot be written, or ffmpeg is missing.</exception>
     public async Task<AudiobookResult> RunAsync(AudiobookRequest request, Action<AudiobookProgress> report, CancellationToken cancellationToken)
     {
+        // Before the work of hours, not after it.
+        if (request.Format != AudioFormat.Wav && !await _converter.IsInstalledAsync(cancellationToken))
+        {
+            string type = request.Format.ToString().ToUpperInvariant();
+            throw new DataException(
+                $"{type} files need the program ffmpeg, which is not installed. Choose WAV on the tab Audio of the settings, or install ffmpeg.",
+                innerException: null);
+        }
+
         IReadOnlyList<NarratedChapter> chapters = await WriteScriptsAsync(request, report, cancellationToken);
         IReadOnlyList<string> newVoices = await MakeVoicesAsync(request, chapters, report, cancellationToken);
 
         var files = new List<string>();
-        bool isCompressed = true;
+        bool isConverted = true;
         foreach (NarratedChapter narrated in chapters)
         {
             ChapterRef chapter = narrated.Chapter;
             IReadOnlyList<SpokenLine> lines = Prepare(request.Project, narrated);
             await SpeakAsync(request, chapter, lines, report, cancellationToken);
             await Task.Run(() => JoinLines(request.Project, chapter, lines), cancellationToken);
-            isCompressed &= await CompressAsync(request.Project, chapter, cancellationToken);
+            isConverted &= await ConvertAsync(request.Project, chapter, request.Format, cancellationToken);
             data.Audio.DeleteOtherLines(request.Project, chapter, lines.Select(l => l.Id).ToHashSet(StringComparer.Ordinal));
             files.Add(data.Audio.FindAudio(request.Project, chapter) ?? "");
         }
 
-        return new AudiobookResult(files, newVoices, isCompressed);
+        return new AudiobookResult(files, newVoices, isConverted);
     }
 
     private async Task<IReadOnlyList<NarratedChapter>> WriteScriptsAsync(
@@ -221,26 +231,26 @@ public sealed class AudiobookMaker(DataClients data, SpeechHost host, IPrograms 
     }
 
     /// <summary>False when it is not possible: the WAV file stays.</summary>
-    private async Task<bool> CompressAsync(string project, ChapterRef chapter, CancellationToken cancellationToken)
+    private async Task<bool> ConvertAsync(string project, ChapterRef chapter, AudioFormat format, CancellationToken cancellationToken)
     {
-        int track = data.Projects.GetChapterTitles(project, new Book(chapter.Book)).TakeWhile(t => t != chapter.Chapter).Count() + 1;
-
-        string[] arguments =
-        [
-            "-y", "-loglevel", "error", "-i", data.Audio.AudioFile(project, chapter, "wav"),
-            "-codec:a", "libmp3lame", "-q:a", "3",
-            "-metadata", $"title={chapter.Chapter}", "-metadata", $"album={chapter.Book}",
-            "-metadata", "track=" + track.ToString(CultureInfo.InvariantCulture),
-            data.Audio.AudioFile(project, chapter, "mp3"),
-        ];
-
-        ProgramResult result = await programs.RunAsync("ffmpeg", arguments, cancellationToken);
-        if (result.Succeeded)
+        if (format == AudioFormat.Wav)
         {
-            data.Audio.DeleteWav(project, chapter);
+            return true;
         }
 
-        return result.Succeeded;
+        int track = data.Projects.GetChapterTitles(project, new Book(chapter.Book)).TakeWhile(t => t != chapter.Chapter).Count() + 1;
+
+        string[] tags = [$"title={chapter.Chapter}", $"album={chapter.Book}", "track=" + track.ToString(CultureInfo.InvariantCulture)];
+        string wav = data.Audio.AudioFile(project, chapter, AudioFormat.Wav);
+        string file = data.Audio.AudioFile(project, chapter, format);
+
+        bool isConverted = await _converter.ConvertAsync(wav, file, format, tags, cancellationToken);
+        if (isConverted)
+        {
+            data.Audio.DeleteWav(project, chapter, format);
+        }
+
+        return isConverted;
     }
 
     private sealed record NarratedChapter(ChapterRef Chapter, ChapterScript Script, Narrator Narrator);

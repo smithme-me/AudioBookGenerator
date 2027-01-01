@@ -163,7 +163,7 @@
                                     </Grid>
                                     <TextBox Name="ImagePromptBox" Classes="long" Text="{Binding ImagePrompt, UpdateSourceTrigger=LostFocus}"
                                              TextWrapping="Wrap" AcceptsReturn="True" PlaceholderText="Fill in the fields above, or write your own prompt" />
-                                    <Button Name="ResetPromptButton" Classes="link" Content="Make it from the fields again"
+                                    <Button Name="ResetPromptButton" Classes="link" Content="Reset" ToolTip.Tip="Make the prompt from the fields again"
                                             IsVisible="{Binding HasOwnImagePrompt}" Command="{Binding ResetImagePromptCommand}" />
                                 </StackPanel>
                             </StackPanel>

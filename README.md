@@ -19,6 +19,8 @@ Keep their files beside the app: without them it cannot read a book for characte
 
 ## Use
 
+[docs/user-guide.md](docs/user-guide.md) shows the way from a book to an audiobook, with pictures.
+
 1. Open the settings at the top right, and choose a text model ([The text model](#the-text-model)).
 2. Make a project with the plus at the top left: one series, or one story.
 3. On the **Books** page, press **Add**, or drop the files on the page: EPUB, PDF, MOBI, ODT, TXT or HTML, one or
@@ -84,7 +86,7 @@ Documents/Audio Book Generator/              the library; change the folder in t
         02 - PART ONE EMBERS - Chapter 1.txt
         Analysis/                       what the model read; delete it to start again
         Scripts/                        who says what in each chapter
-        Audio/                          one MP3 file for each chapter
+        Audio/                          one audio file for each chapter
     timeline.json                       the events that you put on the timeline
     rephrases.json                      the words that the voices say in another spelling
     Characters/
@@ -98,32 +100,49 @@ later run speaks only what changed. You can delete them.
 
 ### Voices and the audiobook
 
-The **Voice** tab of a profile has a description of the voice and its samples. Change the description, press **Make a
-sample**, and listen. Each sample is a new voice; the one with the mark **Used** speaks the book. A persona can have its own.
+The **Voice** tab of a profile has the samples of the voice; the one with the mark **Used** speaks the book. A persona can have its
+own. **Source** has 4 ways to make the next sample: **Manual**, **Guided**, **Import** and **Copy**.
+Another choice there changes no sample.
 
-**Use the guide** shows the voice by its parts: who speaks, the gender, the age, the mood, the accent, and 9 qualities on a chart.
+**Manual** has a description of the voice. Change it, press **Create**, and listen. Each sample is a new voice.
+
+**Guided** shows the voice by its parts: who speaks, the gender, the age, the mood, the accent, and 9 qualities on a chart.
 Drag a point of the chart, or use the sliders, and the app writes the description. A quality in the middle is not in the
-description. **Write it** shows the same description as a text. If you change that text, the guide replaces it only after you press
-**Use this one**.
+description. **Manual** shows the same text. If you change it there, the guide replaces it only after you press
+**Replace**.
 
 The text model fills in the guide for each character. A profile from an older version has no chart yet: the next run on
 its book writes that profile again, once. The texts of a profile that you changed stay as they are.
 
-**Says** has the words of the next sample. **Standard text** puts the first words back, and **Rainbow Passage** is a known text
-with a wide range of English sounds. The book can take over the mood of the sample, so the standard text of the narrator is calm.
+**Says** has the words of the next sample, and of **Preview** (below). **Standard text** puts the first words back, and **Rainbow
+Passage** is a known text with a wide range of English sounds. The book can take over the mood of the sample, so the standard text
+of the narrator is calm.
 
 Each sample shows its seed, the number that the voice came from. Press it to put it in the **Seed** box. The same seed,
 description and words give the same voice again. An empty box gives a new seed each time. **Delete unused samples** keeps only the
 sample with the mark **Used**.
 
-**Use another voice** lists the samples of the other personas and characters. Listen to them, and press **Use this** to copy
+**Import** makes a sample from a part of an audio file. Press **Browse**: MP3, WAV, M4A, AAC, FLAC, OGG, OPUS or WMA.
+[ffmpeg](#ffmpeg) must be installed for it; without it the app reads only WAV files of 16 bits. The dialog shows the sound of the first 10
+minutes:
+
+1. Mark 3 to 30 seconds of one voice without music. Drag an end of the marked part or the part itself, or type the start and the
+   end. The mouse wheel zooms. The scroll bar, or Shift with the wheel, then moves the view. The play button plays
+   the marked part.
+2. Type exactly what the marked part says, because the speech model needs the words to copy the style. Without them, the book
+   takes over only the voice.
+3. Press **Import**.
+
+Use only a voice that you have permission to copy.
+
+**Copy** lists the samples of the other personas and characters. Listen to them, and press **Copy** to add
 one to this profile. The two then speak with the same voice, also after you delete the first sample.
 
 The sliders button of a sample opens a drawer to customize it: the pace and volume, the pauses after its lines, the longest
 piece that it says at one time, and its language. The sample itself does not change:
 
 1. Change the settings. The arrow button (**Standard settings**) puts the standard values back.
-2. Press the speaker button (**Hear it**), which says the words of **Says** with these settings.
+2. Press the speaker button (**Preview**), which says the words of **Says** with these settings.
 3. When you like the sound, press **Save as new sample**. The book uses the new sample, and **Play** plays the sound that you
    heard. The button works only after you heard the settings that the drawer shows.
 
@@ -132,7 +151,7 @@ the voice comes from the sample, and the text decides the rest. The voice can th
 
 After a change to another sample, the next run speaks the lines of this voice again.
 
-On the **Audio** page, select chapters and press **Make audio**. For each chapter the app makes one MP3 file:
+On the **Audio** page, select chapters and press **Make audio**. For each chapter the app makes one audio file:
 
 1. The text model finds who says each quote. The words always come from the chapter file.
 2. Each speaker without a sample gets one. People without a profile speak as **Other man** or **Other woman**, and the
@@ -180,16 +199,20 @@ The button **Choose narrator**, or a right click in the graph, sets who tells th
 Each chapter shows its narrator. A chapter has one narrator from its start to its end.
 
 The button **Rephrases** opens a drawer for the words that the voices say wrong. Each line has the words **In the book** and
-how to write them for the speech model, **Say it as**: `Tynes` and `Tines`. The list is for all voices of the project:
+how to write them for the speech model, **Spoken as**: `Tynes` and `Tines`. The list is for all voices of the project:
 
 - Only whole words change, also in a phrase such as `lead pipe`. The longest phrase wins.
 - With a capital letter, only the words with that capital letter change, so `Job` leaves `job` as it is.
 - The files of the book and the profiles keep their spelling. The next run speaks only the lines with these words again.
-- To try a spelling, write a sentence in **Says** on the **Voice** tab, open the sliders of a sample and press **Hear it**.
+- To try a spelling, write a sentence in **Says** on the **Voice** tab, open the sliders of a sample and press **Preview**.
 
 Start with one chapter, and correct the voices after it. The next run speaks only the lines with a new voice or a new text.
 
-The voices need two speech servers ([The speech servers](#the-speech-servers)). For MP3 files, `ffmpeg` must be installed; without it the files are WAV.
+The voices need two speech servers ([The speech servers](#the-speech-servers)).
+
+The files are WAV, which needs about 170 MB for each hour. For smaller files, choose MP3, M4A, FLAC or OPUS in the settings, on the
+tab **Audio**. These also have the title of the chapter and of the book. They need [ffmpeg](#ffmpeg). A new
+type is for the next run, which does not speak the lines again.
 
 ### The command line
 
@@ -254,6 +277,24 @@ When TTS Server Manager manages a server, the app starts it for a job, and TTS S
 most graphics cards have room for one model. A start takes 1 to 3 minutes, and the first one also downloads about 5 GB. While the app
 uses a server, the tray has the icon of TTS Server Manager. At its end, the app stops only what it started.
 
+## ffmpeg
+
+[ffmpeg](https://ffmpeg.org) is a free program that converts audio. It does not come with the app, and the app works without it:
+
+| Job | Without ffmpeg | With ffmpeg |
+|---|---|---|
+| The audio of a book | WAV | Also MP3, M4A, FLAC and OPUS |
+| The import of a voice sample | WAV files of 16 bits | Also MP3, M4A, AAC, FLAC, OGG, OPUS, WMA and other WAV files |
+
+To install it:
+
+- Windows: `winget install Gyan.FFmpeg`
+- macOS: `brew install ffmpeg`, with [Homebrew](https://brew.sh)
+- Linux: the package `ffmpeg` of your distribution, such as `sudo apt install ffmpeg`
+
+Or take it from the [download page](https://ffmpeg.org/download.html), and add its folder to the `PATH`. Then start the app again. The
+tab **Audio** of the settings shows a message while the app does not find it.
+
 ## Build and run
 
 ```
@@ -290,8 +331,9 @@ dotnet test --solution AudioBookGenerator.slnx -- --coverage --coverage-output-f
 
 ## Settings
 
-The gear at the top right opens the settings: the text model, the speech servers, the library folder and the look of the app.
-The accent color is the OS color until you turn off "Use the system accent color". The transparency needs transparency
+The gear at the top right opens the settings: the text model, the speech servers, the type of the audio files, the library
+folder and the look of the app.
+The accent color is the OS color until you turn off "System accent color". The transparency needs transparency
 effects in the OS. The app keeps the choices in `settings.json`:
 
 - Windows: `%LOCALAPPDATA%\AudioBookGenerator\`

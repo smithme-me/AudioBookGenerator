@@ -24,7 +24,7 @@
                             </Button>
                         </Grid>
                         <Button Name="ReadAllButton" DockPanel.Dock="Bottom" Classes="link" Margin="8,8,8,0"
-                                Content="Read every word of these (slow)" Command="{Binding ReadAllCommand}"
+                                Content="Read every word (slow)" Command="{Binding ReadAllCommand}"
                                 ToolTip.Tip="This also finds characters that the books seldom name. The model needs hours for a long book" />
                         <TreeView Name="ReadingTree" ItemsSource="{Binding Tree.Books}" Background="Transparent" IsEnabled="{Binding Run.IsIdle}">
                             <TreeView.Styles>
@@ -73,7 +73,7 @@
                 </CheckBox>
                 <WrapPanel DockPanel.Dock="Top" ItemSpacing="12" Margin="8,0,8,4" IsVisible="{Binding HasMissingBooks}">
                     <TextBlock Classes="warning" Text="{Binding MissingBooks}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    <Button Name="FindMoreButton" Classes="link" Content="Find them" Command="{Binding FindCommand}" />
+                    <Button Name="FindMoreButton" Classes="link" Content="Find" Command="{Binding FindCommand}" />
                 </WrapPanel>
                 <TextBlock Classes="subtle" DockPanel.Dock="Top" Margin="0,16,0,0" IsVisible="{Binding Tree.IsEmpty}"
                            Text="This project has no book yet. Import one on the Books page." />

@@ -4,11 +4,14 @@ using AudioBookGenerator.Data;
 
 namespace AudioBookGenerator.Core.Voices;
 
-/// <summary>Makes a voice sample from a description. It takes seconds after the speech server has started.</summary>
+/// <summary>Makes a voice sample from a description or from a recording of the user.</summary>
 public sealed class VoiceMaker(DataClients data, SpeechHost host)
 {
     /// <summary>Short enough to type.</summary>
     private const int RandomSeeds = 1_000_000;
+
+    /// <summary>In place of the id of a sample, while the user chooses a part of a recording.</summary>
+    private const string Clip = "import";
 
     /// <summary>In place of the id of a sample. The next rehearsal replaces the file.</summary>
     private const string Rehearsal = "rehearsal";
@@ -35,6 +38,43 @@ public sealed class VoiceMaker(DataClients data, SpeechHost host)
         byte[] sound = await _model.DesignAsync(server, description, sample.Text, seed, cancellationToken);
         var take = new VoiceTake(Guid.NewGuid().ToString("N"), persona, description, sample.Text, IsUsed: true) { Seed = seed };
         _store.SaveTake(project, character.Id, take.Id, VoiceReader.Fit(server, sound));
+        return take;
+    }
+
+    /// <exception cref="DataException">The file cannot be read, or is too short or silent.</exception>
+    public async Task<Recording> ReadRecordingAsync(string path, CancellationToken cancellationToken)
+    {
+        // One second more shows that the file goes on.
+        TimeSpan longest = Recording.Longest + TimeSpan.FromSeconds(1);
+        byte[] file = await data.Recordings.ReadAsync(path, Wave.SpeechRate, longest, cancellationToken);
+        return await Task.Run(() => Recording.Read(file), cancellationToken);
+    }
+
+    /// <summary>Keeps a part of a recording in a file, so that the user can hear it. <see cref="DeleteClip"/> deletes it.</summary>
+    /// <returns>The WAV file.</returns>
+    /// <exception cref="DataException">The file cannot be written.</exception>
+    public string SaveClip(string project, string characterId, byte[] sound)
+    {
+        _store.SaveTake(project, characterId, Clip, sound);
+        return _store.TakeFile(project, characterId, Clip);
+    }
+
+    /// <exception cref="DataException">The file cannot be deleted.</exception>
+    public void DeleteClip(string project, string characterId) => _store.DeleteTake(project, characterId, Clip);
+
+    /// <param name="project">The project.</param>
+    /// <param name="characterId">The owner of the new sample.</param>
+    /// <param name="persona">Null for the shared profile.</param>
+    /// <param name="path">The file of the user, for the description.</param>
+    /// <param name="sound">From <see cref="Recording.ToSample"/>.</param>
+    /// <param name="words">What the recording says. Without them, the book takes over only the voice.</param>
+    /// <exception cref="DataException">The recording cannot be written.</exception>
+    public VoiceTake Import(string project, string characterId, string? persona, string path, byte[] sound, string words)
+    {
+        string text = string.Join(' ', words.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries));
+        string id = Guid.NewGuid().ToString("N");
+        var take = new VoiceTake(id, persona, $"Imported from {Path.GetFileName(path)}", text, IsUsed: true);
+        _store.SaveTake(project, characterId, take.Id, sound);
         return take;
     }
 

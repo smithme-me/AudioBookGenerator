@@ -38,6 +38,9 @@ public sealed record AppSettings
     /// <summary>Speaks the book.</summary>
     public SpeechServer CloneServer { get; set; } = new();
 
+    /// <summary>All except WAV need ffmpeg.</summary>
+    public Data.AudioFormat AudioFormat { get; set; } = Data.AudioFormat.Wav;
+
     /// <summary>The project that opens at the start.</summary>
     public string? LastProject { get; set; }
 

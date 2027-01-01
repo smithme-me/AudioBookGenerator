@@ -1,6 +1,7 @@
 using AudioBookGenerator.App.Views;
 using AudioBookGenerator.Platform;
 using AudioBookGenerator.ViewModels;
+using AudioBookGenerator.ViewModels.Characters;
 using AudioBookGenerator.ViewModels.Interfaces;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -38,15 +39,26 @@ internal sealed class Dialogs(Window owner, IErrorLog log) : IDialogs
 
     public Task ShowChoiceAsync(ChoiceViewModel choice) => new ChoiceWindow { DataContext = choice }.ShowDialog(owner);
 
+    public Task ShowImportAsync(SampleImportViewModel import) => new ImportSampleWindow { DataContext = import }.ShowDialog(owner);
+
     public Task ShowSettingsAsync(SettingsViewModel settings) => new SettingsWindow { DataContext = settings }.ShowDialog(owner);
 
-    public async Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<string> extensions)
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<string> extensions) =>
+        PickAsync(title, "Books", extensions, allowMultiple: true);
+
+    public async Task<string?> PickFileAsync(string title, string kind, IReadOnlyList<string> extensions)
+    {
+        IReadOnlyList<string> files = await PickAsync(title, kind, extensions, allowMultiple: false);
+        return files.Count == 0 ? null : files[0];
+    }
+
+    private async Task<IReadOnlyList<string>> PickAsync(string title, string kind, IReadOnlyList<string> extensions, bool allowMultiple)
     {
         IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title,
-            AllowMultiple = true,
-            FileTypeFilter = [new FilePickerFileType("Books") { Patterns = [.. extensions.Select(e => "*." + e)] }],
+            AllowMultiple = allowMultiple,
+            FileTypeFilter = [new FilePickerFileType(kind) { Patterns = [.. extensions.Select(e => "*." + e)] }],
         });
 
         return [.. files.Select(f => f.TryGetLocalPath()).OfType<string>()];

@@ -1,6 +1,7 @@
 using AudioBookGenerator.App.Views;
 using AudioBookGenerator.Data;
 using AudioBookGenerator.Tests;
+using AudioBookGenerator.ViewModels.Characters;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -27,6 +28,47 @@ public sealed class VoiceViewTests
         Assert.Equal("A cold voice.", malin.Get(CharacterField.VoiceDescription));
         Assert.Equal($"Malin/{Assert.Single(malin.Voices).Id}.wav", test.Services.Player.Playing);
         Assert.True(test.Find<TextBlock>(t => t.Text == "Sample 1").IsEffectivelyVisible);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("WriteButton", "VoiceTextBox", "SeedTextBox", "MakeVoiceButton")]
+    [InlineData("GuideButton", "VoiceChart", "SeedTextBox", "MakeVoiceButton")]
+    [InlineData("FileButton", "ImportSampleButton")]
+    [InlineData("OtherButton", "OtherVoices")]
+    public async Task Each_option_shows_only_its_own_fields_and_the_words(string option, params string[] shown)
+    {
+        string[] options = ["WriteButton", "GuideButton", "FileButton", "OtherButton"];
+        string[] fields = ["VoiceTextBox", "VoiceChart", "ImportSampleButton", "OtherVoices", "SeedTextBox", "MakeVoiceButton"];
+        using TestWindow test = await TestWindow.OpenAsync();
+        test.OpenTab("Voice");
+        test.Click(test.Find<RadioButton>(b => b.Name == "FileButton"), new Point(10, 10));
+
+        test.Click(test.Find<RadioButton>(b => b.Name == option), new Point(10, 10));
+
+        Control[] visible = [.. test.Window.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible)];
+        Assert.Equal(option, Assert.Single(visible.OfType<RadioButton>(), b => options.Contains(b.Name) && b.IsChecked == true).Name);
+        Assert.Equal(shown.Order(), visible.Select(c => c.Name ?? "").Where(fields.Contains).Order());
+        Assert.Contains(visible, c => c.Name == "SampleTextBox");
+    }
+
+    [AvaloniaFact]
+    public async Task A_click_on_import_sample_adds_the_recording()
+    {
+        using TestWindow test = await TestWindow.OpenAsync();
+        test.OpenTab("Voice");
+        test.Dialogs.PickedFile = "My voice.mp3";
+        test.Dialogs.Import = _ => { };
+
+        test.Click(test.Find<RadioButton>(b => b.Name == "FileButton"), new Point(10, 10));
+        test.Click(test.Find<Button>(b => b.Name == "ImportSampleButton"), new Point(10, 10));
+        for (int i = 0; i < 200 && Voices(test).Count == 0; i++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+            TestWindow.Settle();
+        }
+
+        Assert.Equal("Imported from My voice.mp3", Assert.Single(Voices(test)).Description);
+        Assert.True(test.Find<TextBlock>(t => t.Text == "Voice only. Imported from My voice.mp3").IsEffectivelyVisible);
     }
 
     [AvaloniaFact]
@@ -178,7 +220,7 @@ public sealed class VoiceViewTests
     }
 
     [AvaloniaFact]
-    public async Task A_click_on_the_voice_of_another_character_uses_it_and_closes_the_list()
+    public async Task A_click_on_the_voice_of_another_character_uses_it()
     {
         using TestWindow test = await TestWindow.OpenAsync();
         var voice = new VoiceTake("1", Persona: null, "A cold voice.", "Hello.", IsUsed: true);
@@ -188,15 +230,11 @@ public sealed class VoiceViewTests
         test.Main.Characters.Selected = test.Main.Characters.Rows.Single(r => r.Name == "Malin");
         TestWindow.Settle();
         test.OpenTab("Voice");
-        Button open = test.Find<Button>(b => b.Name == "OtherVoicesButton");
-        test.Click(open, new Point(10, 10));
-        ScrollViewer list = Assert.IsType<ScrollViewer>(Assert.IsType<Flyout>(open.Flyout).Content);
-        Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Joel, sample 1");
-        Button use = list.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Use this"));
+        test.Click(test.Find<RadioButton>(b => b.Name == "OtherButton"), new Point(10, 10));
+        Assert.True(test.Find<TextBlock>(t => t.Text == "Joel, sample 1").IsEffectivelyVisible);
 
-        TestWindow.ClickInPopup(use);
+        test.Click(test.Find<Button>(b => b is { DataContext: OtherVoiceViewModel, Content: "Copy" }), new Point(5, 5));
 
-        Assert.False(open.Flyout.IsOpen);
         Character malin = test.Services.Projects.GetCharacters("The Lanterns").Single(c => c.Name == "Malin");
         Assert.Equal("A cold voice.", Assert.Single(malin.Voices).Description);
     }
@@ -293,7 +331,7 @@ public sealed class VoiceViewTests
     public async Task The_window_hides_and_closes_after_the_speech_server_stopped()
     {
         using TestWindow test = await TestWindow.OpenAsync();
-        await Assert.IsType<ViewModels.Characters.CharacterViewModel>(test.Main.Characters.Selected).Voice.MakeCommand.ExecuteAsync(null);
+        await Assert.IsType<CharacterViewModel>(test.Main.Characters.Selected).Voice.MakeCommand.ExecuteAsync(null);
         bool isClosed = false;
         test.Window.Closed += (_, _) => isClosed = true;
 

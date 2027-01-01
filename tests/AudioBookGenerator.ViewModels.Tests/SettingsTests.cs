@@ -1,6 +1,7 @@
 using AudioBookGenerator.Core.Settings;
 using AudioBookGenerator.Core.Voices;
 using AudioBookGenerator.Data;
+using AudioBookGenerator.Platform;
 using AudioBookGenerator.Tests;
 
 namespace AudioBookGenerator.ViewModels.Tests;
@@ -61,6 +62,48 @@ public sealed class SettingsTests : IDisposable
         SettingsViewModel settings = Create();
 
         Assert.Equal(80, settings.Transparency);
+    }
+
+    [Fact]
+    public void The_audio_files_are_wav_and_another_type_is_saved()
+    {
+        SettingsViewModel settings = Create();
+        Assert.Equal(["WAV", "MP3", "M4A", "FLAC", "OPUS"], settings.Audio.Formats);
+        Assert.Equal((0, false, false), (settings.Audio.Index, settings.Audio.CanChange, settings.Audio.IsMissing));
+
+        settings.Tab = SettingsViewModel.AudioTab;
+        Assert.Equal((true, false), (settings.Audio.CanChange, settings.Audio.IsMissing));
+        settings.Audio.Index = 1;
+
+        Assert.Equal(AudioFormat.Mp3, _services.Settings.Load().AudioFormat);
+        Assert.Equal(1, Create().Audio.Index);
+    }
+
+    [Fact]
+    public void Without_ffmpeg_the_user_can_only_go_back_to_wav()
+    {
+        _services.Programs.Result = new ProgramResult(ProgramResult.NotFound, "", "no such program");
+        _services.Settings.Save(new AppSettings { AudioFormat = AudioFormat.Flac });
+        SettingsViewModel settings = Create();
+
+        settings.Tab = SettingsViewModel.AudioTab;
+        Assert.Equal((true, true), (settings.Audio.CanChange, settings.Audio.IsMissing));
+        settings.Audio.Index = 0;
+
+        Assert.False(settings.Audio.CanChange);
+        Assert.Equal(AudioFormat.Wav, _services.Settings.Load().AudioFormat);
+    }
+
+    [Fact]
+    public void An_unknown_audio_type_is_wav()
+    {
+        _services.Settings.Save(new AppSettings { AudioFormat = (AudioFormat)99 });
+
+        SettingsViewModel settings = Create();
+        Assert.Equal(0, settings.Audio.Index);
+        settings.Audio.Index = -1;
+
+        Assert.Equal(0, settings.Audio.Index);
     }
 
     [Fact]

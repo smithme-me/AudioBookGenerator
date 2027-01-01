@@ -11,6 +11,7 @@ commands. Read the guide that fits the task:
 | [docs/theming.md](docs/theming.md) | You change a color, a style, an icon, a window or a table |
 | [docs/testing.md](docs/testing.md) | You write a test |
 | [docs/publish.md](docs/publish.md) | You add a package, or publish the app |
+| [docs/user-guide.md](docs/user-guide.md) | You change what a user sees or does: keep the steps and the pictures correct |
 
 ## Layers
 

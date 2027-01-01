@@ -51,6 +51,9 @@ public static class VoiceDials
         VoiceSettings.AnyLanguage, "Chinese", "English", "French", "German", "Italian", "Japanese", "Korean", "Portuguese", "Russian", "Spanish",
     ];
 
+    /// <summary>The speech model needs the words of a sample to copy its style, and an imported one can be without them.</summary>
+    public static bool CanCopyStyle(VoiceTake take) => !string.IsNullOrWhiteSpace(take.Text);
+
     /// <summary>The settings of the sample, or the standard ones, inside the limits.</summary>
     public static VoiceSettings Of(VoiceTake take)
     {
@@ -58,6 +61,11 @@ public static class VoiceDials
         foreach (VoiceDial dial in All)
         {
             settings = dial.Set(settings, Math.Clamp(dial.Get(settings), dial.Minimum, dial.Maximum));
+        }
+
+        if (!CanCopyStyle(take))
+        {
+            settings = settings with { CopiesStyle = false };
         }
 
         return Languages.Contains(settings.Language) ? settings : settings with { Language = VoiceSettings.AnyLanguage };

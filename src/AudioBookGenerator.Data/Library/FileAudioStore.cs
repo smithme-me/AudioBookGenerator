@@ -6,8 +6,8 @@ namespace AudioBookGenerator.Data.Library;
 /// </summary>
 internal sealed class FileAudioStore(Folders folders, string linesFolder) : IAudioStore
 {
-    private const string Wav = "wav";
-    private const string Mp3 = "mp3";
+    /// <summary>WAV is the first: the other file is not complete while it is there.</summary>
+    private static readonly AudioFormat[] s_formats = Enum.GetValues<AudioFormat>();
 
     public string TakeFile(string project, string characterId, string takeId) =>
         Path.Combine(folders.Character(project, characterId), "Voices", FileNames.Check(takeId) + ".wav");
@@ -49,28 +49,32 @@ internal sealed class FileAudioStore(Folders folders, string linesFolder) : IAud
         });
 
     public string? FindAudio(string project, ChapterRef chapter) => FileGuard.Run("The audio could not be read", () =>
-        new[] { Wav, Mp3 }.Select(e => PathOf(project, chapter, e)).FirstOrDefault(File.Exists));
+        s_formats.Select(f => PathOf(project, chapter, f)).FirstOrDefault(File.Exists));
 
-    public string AudioFile(string project, ChapterRef chapter, string extension) => FileGuard.Run("The audio could not be saved", () =>
+    public string AudioFile(string project, ChapterRef chapter, AudioFormat format) => FileGuard.Run("The audio could not be saved", () =>
     {
-        string file = PathOf(project, chapter, extension);
+        string file = PathOf(project, chapter, format);
         Directory.CreateDirectory(AudioFolder(project, chapter));
         return file;
     });
 
     public string SaveAudio(string project, ChapterRef chapter, byte[] wav) => FileGuard.Run("The audio could not be saved", () =>
     {
-        string file = PathOf(project, chapter, Wav);
+        string file = PathOf(project, chapter, AudioFormat.Wav);
         Write(file, wav);
-        File.Delete(PathOf(project, chapter, Mp3));
+        foreach (AudioFormat other in s_formats.Where(f => f != AudioFormat.Wav))
+        {
+            File.Delete(PathOf(project, chapter, other));
+        }
+
         return file;
     });
 
-    public void DeleteWav(string project, ChapterRef chapter) => FileGuard.Run("The audio could not be saved", () =>
+    public void DeleteWav(string project, ChapterRef chapter, AudioFormat format) => FileGuard.Run("The audio could not be saved", () =>
     {
-        if (File.Exists(PathOf(project, chapter, Mp3)))
+        if (format != AudioFormat.Wav && File.Exists(PathOf(project, chapter, format)))
         {
-            File.Delete(PathOf(project, chapter, Wav));
+            File.Delete(PathOf(project, chapter, AudioFormat.Wav));
         }
     });
 
@@ -85,8 +89,8 @@ internal sealed class FileAudioStore(Folders folders, string linesFolder) : IAud
 
     private string AudioFolder(string project, ChapterRef chapter) => Path.Combine(folders.Book(project, chapter.Book), "Audio");
 
-    private string PathOf(string project, ChapterRef chapter, string extension) =>
-        Path.Combine(AudioFolder(project, chapter), folders.ChapterName(project, chapter) + "." + FileNames.Check(extension));
+    private string PathOf(string project, ChapterRef chapter, AudioFormat format) =>
+        Path.Combine(AudioFolder(project, chapter), $"{folders.ChapterName(project, chapter)}.{format.ToString().ToLowerInvariant()}");
 
     private string ScriptFile(string project, ChapterRef chapter) =>
         Path.Combine(folders.Book(project, chapter.Book), "Scripts", folders.ChapterName(project, chapter) + ".json");

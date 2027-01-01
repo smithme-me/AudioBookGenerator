@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AudioBookGenerator.ViewModels.Characters"
+        xmlns:views="using:AudioBookGenerator.App.Views"
+        x:Class="AudioBookGenerator.App.Views.ImportSampleWindow"
+        x:DataType="vm:SampleImportViewModel"
+        Title="Import a voice sample"
+        Width="760" MinWidth="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" CanMinimize="False" CanMaximize="False"
+        Classes="chrome childWindow">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="childTitleBar" />
+        <StackPanel Margin="20,8,20,20" Spacing="16">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="header" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="subtle" Text="{x:Static vm:SampleImportViewModel.Limits}" TextWrapping="Wrap" />
+                <TextBlock Classes="subtle" Text="{Binding Notice}" TextWrapping="Wrap"
+                           IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <views:WaveStrip x:Name="Wave" Height="150" Import="{Binding}" ShapeBrush="{DynamicResource AccentTextBrush}"
+                                 TextBrush="{DynamicResource SubtleTextBrush}" AutomationProperties.Name="The sound of the recording"
+                                 ToolTip.Tip="Drag an end of the marked part, or the part itself. The mouse wheel zooms, and with Shift it moves the view." />
+                <!-- Keeps its place while the whole recording shows, so that a zoom does not move the page. -->
+                <Panel Height="12">
+                    <ScrollBar Name="WaveScroll" Orientation="Horizontal" AllowAutoHide="False" SmallChange="1" Value="{Binding #Wave.ViewStart, Mode=TwoWay}"
+                               Maximum="{Binding #Wave.LastViewStart}" ViewportSize="{Binding #Wave.ViewLength}" LargeChange="{Binding #Wave.ViewLength}"
+                               Visibility="Auto" AutomationProperties.Name="The part of the recording that shows" />
+                </Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Name="PlayPartButton" Classes="toolbar" Command="{Binding PlayCommand}" ToolTip.Tip="Play the marked part"
+                            AutomationProperties.Name="Play the marked part">
+                        <PathIcon Data="{StaticResource PlayIcon}" />
+                    </Button>
+                    <Button Classes="toolbar" Command="{Binding StopSoundCommand}" ToolTip.Tip="Stop" AutomationProperties.Name="Stop">
+                        <PathIcon Data="{StaticResource StopIcon}" />
+                    </Button>
+                    <TextBlock Text="Start" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <TextBox Name="StartBox" Width="90" MaxLength="10" Text="{Binding StartText, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="Start" ToolTip.Tip="Minutes and seconds, such as 1:23.4, or only seconds" />
+                    <TextBlock Text="End" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <TextBox Name="EndBox" Width="90" MaxLength="10" Text="{Binding EndText, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="End" ToolTip.Tip="Minutes and seconds, such as 1:23.4, or only seconds" />
+                    <TextBlock Name="PartText" Classes="subtle" Text="{Binding PartText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Classes="header" Text="The words of the marked part" />
+                <TextBlock Classes="subtle" TextWrapping="Wrap"
+                           Text="Type exactly what the marked part says, and the book takes over its speed and mood too. Leave it empty to use only the voice." />
+                <TextBox Name="WordsBox" Classes="long" MaxLength="1000" MaxHeight="160" AcceptsReturn="True" TextWrapping="Wrap"
+                         Text="{Binding Words}" AutomationProperties.Name="The words of the marked part" />
+            </StackPanel>
+            <SelectableTextBlock Classes="error" Text="{Binding Error}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Name="ConfirmButton" Classes="primary dialog" Content="Import" Command="{Binding ConfirmCommand}" />
+                <Button Name="CancelButton" Classes="dialog" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </DockPanel>
+</Window>

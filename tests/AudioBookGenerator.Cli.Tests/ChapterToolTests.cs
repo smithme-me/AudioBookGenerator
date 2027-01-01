@@ -29,7 +29,8 @@ public sealed class ChapterToolTests : IDisposable
     {
         _library = library;
         var speech = new FakeSpeechModel();
-        return new DataClients(_store, new FakeAudioStore(), _reader, new FakeLanguageModel(), speech, new FakeServerManager(speech));
+        return new DataClients(
+            _store, new FakeAudioStore(), _reader, new FakeRecordingReader(), new FakeLanguageModel(), speech, new FakeServerManager(speech));
     }
 
     [Fact]

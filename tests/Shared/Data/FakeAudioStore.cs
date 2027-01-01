@@ -7,7 +7,7 @@ namespace AudioBookGenerator.Tests;
 internal sealed class FakeAudioStore : IAudioStore
 {
     private readonly Dictionary<ChapterRef, ChapterScript> _scripts = [];
-    private readonly Dictionary<ChapterRef, string> _types = [];
+    private readonly Dictionary<ChapterRef, AudioFormat> _types = [];
 
     public Dictionary<string, byte[]> Takes { get; } = new(StringComparer.Ordinal);
 
@@ -45,16 +45,17 @@ internal sealed class FakeAudioStore : IAudioStore
     public void DeleteLines(string project, Book? book) => DeletedLines.Add(book);
 
     public string? FindAudio(string project, ChapterRef chapter) =>
-        _types.TryGetValue(chapter, out string? type) ? AudioFile(project, chapter, type) : null;
+        _types.TryGetValue(chapter, out AudioFormat type) ? AudioFile(project, chapter, type) : null;
 
-    public string AudioFile(string project, ChapterRef chapter, string extension) => $"{chapter.Book}/{chapter.Chapter}.{extension}";
+    public string AudioFile(string project, ChapterRef chapter, AudioFormat format) =>
+        $"{chapter.Book}/{chapter.Chapter}.{format.ToString().ToLowerInvariant()}";
 
     public string SaveAudio(string project, ChapterRef chapter, byte[] wav)
     {
         Audio[chapter] = wav;
-        _types[chapter] = "wav";
-        return AudioFile(project, chapter, "wav");
+        _types[chapter] = AudioFormat.Wav;
+        return AudioFile(project, chapter, AudioFormat.Wav);
     }
 
-    public void DeleteWav(string project, ChapterRef chapter) => _types[chapter] = "mp3";
+    public void DeleteWav(string project, ChapterRef chapter, AudioFormat format) => _types[chapter] = format;
 }

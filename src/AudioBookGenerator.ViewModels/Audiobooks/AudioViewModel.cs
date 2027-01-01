@@ -190,7 +190,9 @@ public sealed partial class AudioViewModel : ObservableObject
             var results = new List<AudiobookResult>();
             foreach (BookChapters book in books)
             {
-                var request = new AudiobookRequest(project, book.Book, book.Chapters, server, _settings.SpeechServers);
+                var request = new AudiobookRequest(
+                    project, book.Book, book.Chapters, server, _settings.SpeechServers, _settings.Audio.Format);
+
                 results.Add(await _audiobooks.RunAsync(request, Report, cancellationToken));
             }
 
@@ -274,7 +276,7 @@ public sealed partial class AudioViewModel : ObservableObject
         string files = count == 1 ? "The chapter has its audio." : $"{count} chapters have their audio.";
         string[] names = [.. results.SelectMany(r => r.NewVoices).Distinct()];
         string voices = names.Length == 0 ? "" : $" New voices: {string.Join(", ", names)}. Hear and change them on the Characters page.";
-        string format = results.All(r => r.IsCompressed) ? "" : " The files are WAV, because the program ffmpeg is not installed.";
+        string format = results.All(r => r.IsConverted) ? "" : " Some files are WAV, because ffmpeg could not make the type of the settings.";
         return files + voices + format;
     }
 }

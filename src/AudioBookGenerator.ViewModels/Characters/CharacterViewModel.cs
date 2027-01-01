@@ -141,6 +141,7 @@ public sealed partial class CharacterViewModel : ObservableObject, ICastNode
     /// <summary>For a change outside this profile: of the chapters, the events or another character.</summary>
     internal void RefreshStory()
     {
+        Voice.ShowOthers();
         if (_timeline.IsValueCreated)
         {
             Timeline.Refresh();

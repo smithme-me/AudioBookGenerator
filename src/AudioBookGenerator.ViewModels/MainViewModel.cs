@@ -45,7 +45,10 @@ public sealed partial class MainViewModel : ObservableObject
         Run.PropertyChanged += OnRunChanged;
         _timeline = new ProjectTimeline(services.Data.Projects);
         var maker = new VoiceMaker(services.Data, services.SpeechHost);
-        var voices = new VoiceTools("", maker, services.SpeechHost, services.Data.Audio, services.Platform.Player, Settings);
+
+        var voices = new VoiceTools(
+            "", maker, services.SpeechHost, services.Data.Audio, services.Data.Recordings, services.Platform.Player, Settings);
+
         var casting = new CastingViewModel(services, dialogs, Run);
         casting.ProjectChanged += (_, _) => ReloadPages();
         Characters = new CharactersViewModel(services, _timeline, voices, casting, dialogs);

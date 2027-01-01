@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AudioBookGenerator.ViewModels.Characters;
 
 /// <summary>
-/// The voice of the character, or of its selected persona: change the description, make a sample, hear it, and pick the best
+/// The voice of the character, or of its selected persona: change the description, make or import a sample, hear it, and pick the best
 /// one for the audiobook.
 /// </summary>
 public sealed partial class VoiceViewModel : ObservableObject
@@ -30,12 +30,12 @@ public sealed partial class VoiceViewModel : ObservableObject
     private string? _error;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(MakeCommand), nameof(RehearseCommand), nameof(KeepCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MakeCommand), nameof(ImportCommand), nameof(RehearseCommand), nameof(KeepCommand))]
     private bool _isBusy;
 
-    /// <summary>True when the page shows the form with the chart, and not the text box.</summary>
     [ObservableProperty]
-    private bool _isGuided;
+    [NotifyPropertyChangedFor(nameof(IsWritten), nameof(IsGuided), nameof(IsFromFile), nameof(IsFromOther), nameof(IsDescribed))]
+    private VoiceSource _source;
 
     private bool _hadParts;
 
@@ -48,6 +48,34 @@ public sealed partial class VoiceViewModel : ObservableObject
         Settings = new VoiceSettingsViewModel(FollowDraft);
         Guide = new VoiceGuideViewModel(ChangeParts);
     }
+
+    // For the radio buttons: the one that loses its mark also writes, and that changes nothing.
+    public bool IsWritten
+    {
+        get => Source == VoiceSource.Text;
+        set => Choose(VoiceSource.Text, value);
+    }
+
+    public bool IsGuided
+    {
+        get => Source == VoiceSource.Guide;
+        set => Choose(VoiceSource.Guide, value);
+    }
+
+    public bool IsFromFile
+    {
+        get => Source == VoiceSource.File;
+        set => Choose(VoiceSource.File, value);
+    }
+
+    public bool IsFromOther
+    {
+        get => Source == VoiceSource.OtherVoice;
+        set => Choose(VoiceSource.OtherVoice, value);
+    }
+
+    /// <summary>True when the speech model makes the sample from a description.</summary>
+    public bool IsDescribed => IsWritten || IsGuided;
 
     public IReadOnlyList<TakeViewModel> Samples { get; private set; } = [];
 
@@ -67,7 +95,7 @@ public sealed partial class VoiceViewModel : ObservableObject
     /// <summary>Of the persona, or of its character when it has none.</summary>
     private VoiceTraits Parts => Personas.View(_owner.Character, _owner.PersonaName).Voice ?? new VoiceTraits();
 
-    /// <summary>The voices that someone else has. <see cref="ListOthersCommand"/> fills it.</summary>
+    /// <summary>The voices that someone else has. Empty while the page does not show them.</summary>
     public IReadOnlyList<OtherVoiceViewModel> Others { get; private set; } = [];
 
     /// <summary>Which voice speaks for a persona without its own.</summary>
@@ -112,7 +140,20 @@ public sealed partial class VoiceViewModel : ObservableObject
         OnPropertyChanged(nameof(Hint));
         OnPropertyChanged(nameof(SampleText));
         ShowParts();
+        ShowOthers();
     }
+
+    private void Choose(VoiceSource source, bool isChosen)
+    {
+        if (isChosen)
+        {
+            Source = source;
+        }
+    }
+
+    partial void OnSourceChanged(VoiceSource value) => ShowOthers();
+
+    private void ShowDescription() => Source = HasOwnText || _owner.Character.Voice is null ? VoiceSource.Text : VoiceSource.Guide;
 
     /// <summary>After the first parts of a voice arrive, the page opens with the form.</summary>
     private void ShowParts()
@@ -120,9 +161,9 @@ public sealed partial class VoiceViewModel : ObservableObject
         Guide.Show(Parts);
         ShowText();
         bool hasParts = _owner.Character.Voice is not null;
-        if (hasParts && !_hadParts)
+        if (hasParts && !_hadParts && IsDescribed)
         {
-            IsGuided = !HasOwnText;
+            ShowDescription();
         }
 
         _hadParts = hasParts;
@@ -173,6 +214,50 @@ public sealed partial class VoiceViewModel : ObservableObject
         _owner.ChangeBeside(c => Takes.Add(c, take));
         Show();
         Play(take.Id);
+    });
+
+    /// <summary>Makes a sample from an audio file of the user. It needs no speech server.</summary>
+    [RelayCommand(CanExecute = nameof(CanMake))]
+    private Task ImportAsync(CancellationToken cancellationToken) => WorkAsync(async () =>
+    {
+        string? persona = _owner.PersonaName;
+        if (await _dialogs.PickFileAsync("Import a voice sample", "Audio", _tools.Recordings.Extensions) is not { } path)
+        {
+            return;
+        }
+
+        Recording recording = await _tools.Maker.ReadRecordingAsync(path, cancellationToken);
+        string owner = _owner.Character.Id;
+        bool hasClip = false;
+        var import = new SampleImportViewModel(Path.GetFileName(path), recording, PlayClip, StopSound);
+        try
+        {
+            await _dialogs.ShowImportAsync(import);
+        }
+        finally
+        {
+            StopSound();
+            if (hasClip)
+            {
+                _tools.Maker.DeleteClip(_tools.Project, owner);
+            }
+        }
+
+        if (import.Result is { } sound)
+        {
+            VoiceTake take = _tools.Maker.Import(_tools.Project, owner, persona, path, sound, import.Words ?? "");
+            _owner.ChangeBeside(c => Takes.Add(c, take));
+            Show();
+            Play(take.Id);
+        }
+
+        void PlayClip(byte[] clip)
+        {
+            // The last clip can still play, and its file gets the new sound.
+            StopSound();
+            _tools.Player.Play(_tools.Maker.SaveClip(_tools.Project, owner, clip));
+            hasClip = true;
+        }
     });
 
     /// <summary>Opens the settings of the sample. The same button closes them.</summary>
@@ -235,14 +320,19 @@ public sealed partial class VoiceViewModel : ObservableObject
         }
     }
 
-    private async Task UseServerAsync(string status, Func<Task> work)
+    private Task UseServerAsync(string status, Func<Task> work) => WorkAsync(async () =>
+    {
+        Status = status;
+        using IDisposable reservation = _tools.Host.Reserve();
+        await work();
+    });
+
+    private async Task WorkAsync(Func<Task> work)
     {
         IsBusy = true;
         Error = null;
-        Status = status;
         try
         {
-            using IDisposable reservation = _tools.Host.Reserve();
             await work();
         }
         catch (Exception ex) when (Errors.IsExpected(ex))
@@ -256,11 +346,13 @@ public sealed partial class VoiceViewModel : ObservableObject
         }
     }
 
-    /// <summary>For the moment that the list opens: each profile can change the voices.</summary>
-    [RelayCommand]
-    private void ListOthers()
+    /// <summary>Also for a change of another profile.</summary>
+    internal void ShowOthers()
     {
-        Others = [.. Takes.Others(_owner.Character, _owner.PersonaName, _page.Characters).Select(o => OtherOf(o.Owner, o.Take))];
+        Others = IsFromOther
+            ? [.. Takes.Others(_owner.Character, _owner.PersonaName, _page.Characters).Select(o => OtherOf(o.Owner, o.Take))]
+            : [];
+
         OnPropertyChanged(nameof(Others));
     }
 
@@ -309,7 +401,14 @@ public sealed partial class VoiceViewModel : ObservableObject
 
     /// <summary>For a sample with only a small change of the description.</summary>
     [RelayCommand]
-    private void UseSeed(int? seed) => Seed = seed?.ToString(CultureInfo.InvariantCulture);
+    private void UseSeed(int? seed)
+    {
+        Seed = seed?.ToString(CultureInfo.InvariantCulture);
+        if (!IsDescribed)
+        {
+            ShowDescription();
+        }
+    }
 
     [RelayCommand]
     private void Use(string takeId)

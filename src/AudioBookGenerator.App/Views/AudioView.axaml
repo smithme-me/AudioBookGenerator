@@ -264,8 +264,8 @@
                                                         <TextBox Grid.Column="0" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" MaxLength="100" PlaceholderText="In the book"
                                                                  AutomationProperties.Name="In the book" Loaded="OnRephraseLoaded"
                                                                  ToolTip.Tip="In the book" />
-                                                        <TextBox Grid.Column="1" Text="{Binding Spoken, UpdateSourceTrigger=LostFocus}" MaxLength="100" PlaceholderText="Say it as"
-                                                                 AutomationProperties.Name="Say it as" ToolTip.Tip="Say it as" />
+                                                        <TextBox Grid.Column="1" Text="{Binding Spoken, UpdateSourceTrigger=LostFocus}" MaxLength="100" PlaceholderText="Spoken as"
+                                                                 AutomationProperties.Name="Spoken as" ToolTip.Tip="Spoken as" />
                                                         <Button Grid.Column="2" Classes="toolbar small" ToolTip.Tip="Delete" AutomationProperties.Name="Delete"
                                                                 CommandParameter="{Binding}"
                                                                 Command="{Binding $parent[UserControl].((vm:AudioViewModel)DataContext).Rephrases.DeleteCommand, FallbackValue={x:Null}}">

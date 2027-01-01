@@ -1,4 +1,5 @@
 using AudioBookGenerator.App.Views;
+using AudioBookGenerator.Platform;
 using AudioBookGenerator.Tests;
 using AudioBookGenerator.ViewModels;
 using Avalonia.Controls;
@@ -289,10 +290,28 @@ public sealed class SettingsWindowTests
         dialog.Close();
     }
 
-    private static SettingsWindow OpenSpeech(TestWindow test)
+    [AvaloniaTheory]
+    [InlineData(0, true)]
+    [InlineData(ProgramResult.NotFound, false)]
+    public async Task The_audio_tab_offers_other_types_or_the_page_of_ffmpeg(int exitCode, bool isInstalled)
+    {
+        using TestWindow test = await TestWindow.StartAsync();
+        test.Services.Programs.Result = new ProgramResult(exitCode, "", "");
+        SettingsWindow dialog = OpenTab(test, SettingsViewModel.AudioTab);
+
+        Assert.Equal((0, isInstalled), (Box(dialog, "FormatBox").SelectedIndex, Box(dialog, "FormatBox").IsEffectivelyEnabled));
+        HyperlinkButton link = dialog.GetVisualDescendants().OfType<HyperlinkButton>().Single();
+        Assert.Equal(!isInstalled, link.IsEffectivelyVisible);
+        Assert.Equal("ffmpeg.org", link.NavigateUri?.Host);
+        dialog.Close();
+    }
+
+    private static SettingsWindow OpenSpeech(TestWindow test) => OpenTab(test, SettingsViewModel.SpeechTab);
+
+    private static SettingsWindow OpenTab(TestWindow test, int tab)
     {
         SettingsWindow dialog = Open(test);
-        dialog.FindControl<TabControl>("SettingsTabs")?.SelectedIndex = SettingsViewModel.SpeechTab;
+        dialog.FindControl<TabControl>("SettingsTabs")?.SelectedIndex = tab;
         TestWindow.Settle();
         return dialog;
     }
