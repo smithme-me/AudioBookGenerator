@@ -13,6 +13,9 @@ there. The script publishes for the OS that it runs on: native AOT does not buil
 
 ## Release
 
+The workflow `.github/workflows/check.yml` runs the checks on Windows, Linux and macOS for each push to `main` and each pull request.
+It makes no zip file and no release. A release starts only by hand, and runs the same checks first.
+
 The workflow `.github/workflows/release.yml` makes one zip file for each of `win-x64`, `linux-x64` and `osx-arm64`. Each has all the
 programs: `AudioBookGenerator.App`, `AudioBookGenerator.CLI`, the tools of AiTaskCli and the folder `TTS.ServerManager`.
 
