@@ -80,6 +80,8 @@ jobs:
             dotnet publish "src/AudioBookGenerator.$project" -r "$RID" -c Release -o artifacts/publish/AudioBookGenerator
           done
           find artifacts/publish -depth \( -name '*.pdb' -o -name '*.dbg' -o -name '*.dSYM' -o -name '*.xml' \) -exec rm -r {} +
+          pwsh packaging/New-Notices.ps1 -Runtime "$RID" -OutputFile artifacts/publish/AudioBookGenerator/THIRD-PARTY-NOTICES.txt
+          cp LICENSE artifacts/publish/AudioBookGenerator/LICENSE.txt
       # .NET keeps the execute permission in a zip file, and Compress-Archive does not.
       - name: Zip
         shell: pwsh
@@ -93,6 +95,9 @@ jobs:
           ls -lR
           for program in AudioBookGenerator.{App,CLI} ait-cli-{llm,tts,image} TTS.ServerManager/TTS.ServerManager{,.CLI}; do
             test -x "$program" || { echo "::error::$program is missing, or has no execute permission."; exit 1; }
+          done
+          for file in {,TTS.ServerManager/}{LICENSE,THIRD-PARTY-NOTICES}.txt; do
+            test -s "$file" || { echo "::error::$file is missing."; exit 1; }
           done
           printf 'Chapter 1\n\nThe lamp was out.\n' > book.txt
           ./AudioBookGenerator.CLI book.txt

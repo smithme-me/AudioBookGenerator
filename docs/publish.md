@@ -18,6 +18,8 @@ It makes no zip file and no release. A release starts only by hand, and runs the
 
 The workflow `.github/workflows/release.yml` makes one zip file for each of `win-x64`, `linux-x64` and `osx-arm64`. Each has all the
 programs: `AudioBookGenerator.App`, `AudioBookGenerator.CLI`, the tools of AiTaskCli and the folder `TTS.ServerManager`.
+Each also has `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` with the licenses of the packages, which `packaging/New-Notices.ps1` writes.
+The release fails for a package with a license that the script does not know.
 
 1. Change `Version` in `src/Directory.Build.props`. It is the only place: the programs, the zip files and the tag get it from there.
 2. Push the change to `main`.
