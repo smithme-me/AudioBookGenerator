@@ -1,0 +1,82 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AudioBookGenerator.ViewModels"
+        xmlns:views="using:AudioBookGenerator.App.Views"
+        x:Class="AudioBookGenerator.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Audio Book Generator"
+        Width="1152" Height="712" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorationsTheme="{StaticResource NoTitleDecorations}"
+        Classes="chrome">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+    </Window.KeyBindings>
+
+    <DockPanel>
+        <!-- The title bar: the caption buttons are in the right 139 px, after a gap of 2 px; the free part drags the window. -->
+        <Grid DockPanel.Dock="Top" Height="48" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,141">
+            <!-- Not hit test visible, so a drag on the icon moves the window. -->
+            <Path Grid.Column="0" Data="{StaticResource LogoLines}" Stroke="{StaticResource LogoBrush}" StrokeThickness="1.6" StrokeJoin="Round" StrokeLineCap="Round"
+                  Stretch="Uniform" Width="20" Height="18" Margin="16,4,12,0" VerticalAlignment="Center"
+                   IsHitTestVisible="False" />
+            <ComboBox Name="ProjectBox" Grid.Column="1" Classes="quiet" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" MinWidth="220" MaxWidth="360"
+                      Margin="0,4,4,0" VerticalAlignment="Center" IsEnabled="{Binding CanSwitch}" IsVisible="{Binding HasProject}" ToolTip.Tip="Project" />
+            <!-- The folder is wide and low, so the icons beside it are smaller to look the same size. -->
+            <Button Name="AddProjectButton" Grid.Column="2" Classes="toolbar" Margin="0,4,0,0" Command="{Binding AddProjectCommand}" ToolTip.Tip="New project">
+                <PathIcon Data="{StaticResource AddIcon}" Width="14" Height="14" />
+            </Button>
+            <Button Grid.Column="3" Classes="toolbar" Margin="0,4,0,0" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Open the folder of the project">
+                <PathIcon Data="{StaticResource OpenFolderIcon}" />
+            </Button>
+            <Button Grid.Column="4" Classes="toolbar" Margin="0,4,0,0" Command="{Binding DeleteProjectCommand}" ToolTip.Tip="Delete the project">
+                <PathIcon Data="{StaticResource DeleteIcon}" Width="14" Height="14" />
+            </Button>
+            <!-- Beside the caption buttons, in their size. -->
+            <Button Name="SettingsButton" Grid.Column="6" Classes="caption" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings">
+                <PathIcon Data="{StaticResource SettingsIcon}" />
+            </Button>
+        </Grid>
+
+        <SelectableTextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}" Margin="16,0,16,8"
+                             IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <!-- One job runs at a time, for each page. -->
+        <Border Name="RunPanel" DockPanel.Dock="Bottom" Classes="listField" DataContext="{Binding Run}" Margin="16,0,16,16" Padding="16,8"
+                IsVisible="{Binding IsVisible}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                    <SelectableTextBlock Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap"
+                                         IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <SelectableTextBlock Name="RunError" Classes="error" Text="{Binding Error}"
+                                         IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ProgressBar Name="RunBar" Value="{Binding Progress}" IsVisible="{Binding IsBusy}" />
+                </StackPanel>
+                <Button Name="StopButton" Grid.Column="1" Classes="dialog" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" />
+                <Button Grid.Column="1" Classes="toolbar small quiet" Command="{Binding ClearCommand}" IsVisible="{Binding IsIdle}" ToolTip.Tip="Close the message">
+                    <PathIcon Data="{StaticResource CloseIcon}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Panel>
+            <TabControl Name="Pages" Classes="pages open" Padding="0" Margin="16,0,16,16" SelectedIndex="{Binding Page}" IsVisible="{Binding HasProject}">
+                <TabItem Header="Books">
+                    <views:BooksView DataContext="{Binding Books}" Margin="0,6,0,0" />
+                </TabItem>
+                <TabItem Header="Characters">
+                    <!-- Starts beside the page tabs, which are 38 px high: the tabs of the profile are in the same line. -->
+                    <views:CharactersView Name="Characters" DataContext="{Binding Characters}" Margin="0,-38,0,0" />
+                </TabItem>
+                <TabItem Header="Audio">
+                    <views:AudioView DataContext="{Binding Audio}" Margin="0,6,0,0" />
+                </TabItem>
+            </TabControl>
+            <StackPanel Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460" IsVisible="{Binding HasNoProject}">
+                <TextBlock Classes="title" Text="Start with a project" HorizontalAlignment="Center" />
+                <TextBlock Classes="subtle" TextWrapping="Wrap" TextAlignment="Center"
+                           Text="A project holds the characters and the books of one series or one story. Make a project, and then import a book or add your own characters." />
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</Window>

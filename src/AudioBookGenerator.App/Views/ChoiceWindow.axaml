@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AudioBookGenerator.ViewModels"
+        x:Class="AudioBookGenerator.App.Views.ChoiceWindow"
+        x:DataType="vm:ChoiceViewModel"
+        Title="{Binding Title}"
+        Width="480" Height="520" MinWidth="360" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" CanMinimize="False" CanMaximize="False"
+        Classes="chrome childWindow">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="childTitleBar" />
+        <DockPanel Margin="20,8,20,20">
+            <TextBlock DockPanel.Dock="Top" Classes="header" Text="{Binding Label}" TextWrapping="Wrap" />
+            <TextBox Name="ChoiceFilter" DockPanel.Dock="Top" Margin="0,8" Text="{Binding FilterText}" PlaceholderText="Search names" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+                <Button Name="ConfirmButton" Classes="primary dialog" Content="{Binding ConfirmText}" IsDefault="True" Command="{Binding ConfirmCommand}" />
+                <Button Classes="dialog" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+            </StackPanel>
+            <ListBox Name="ChoiceList" ItemsSource="{Binding Shown}" SelectedItem="{Binding Selected}" Background="Transparent">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChoiceItem">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Classes="subtle" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+    </DockPanel>
+</Window>

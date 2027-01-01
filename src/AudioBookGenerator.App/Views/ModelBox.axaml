@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.ModelBox">
+    <TextBox Name="NameField" Text="{Binding $parent[views:ModelBox].Text, Mode=TwoWay}" PlaceholderText="Choose a model, or type its name">
+        <TextBox.InnerRightContent>
+            <Button Name="ListButton" Classes="toolbar small" ToolTip.Tip="Show the models" AutomationProperties.Name="Show the models">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" Opening="OnOpening" Opened="OnOpened" Closed="OnClosed">
+                        <DockPanel Name="ListPanel" MaxHeight="320">
+                            <TextBox Name="ModelFilter" DockPanel.Dock="Top" PlaceholderText="Search" Margin="0,0,0,6"
+                                     TextChanged="OnFilterChanged" />
+                            <TextBlock Name="NoModel" DockPanel.Dock="Top" Classes="subtle" Text="No model found" />
+                            <ListBox Name="ModelList" Background="Transparent" Tapped="OnModelTapped">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <Path Width="10" Height="6" Data="M1,1 L5,5 L9,1" StrokeThickness="1"
+                      Stroke="{Binding $parent[Button].Foreground}" />
+            </Button>
+        </TextBox.InnerRightContent>
+    </TextBox>
+</UserControl>

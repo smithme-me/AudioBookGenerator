@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels"
+             x:Class="AudioBookGenerator.App.Views.ModelTestView"
+             x:DataType="vm:ModelTestViewModel">
+    <StackPanel Classes="setting">
+        <TextBlock Classes="header" Text="Test the model" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+            <TextBox Name="PromptBox" Grid.Column="0" Text="{Binding Prompt}" TextWrapping="Wrap" MaxHeight="96"
+                     PlaceholderText="A test prompt, such as: Say hello">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <Button Name="SendButton" Grid.Column="1" Classes="toolbar" Command="{Binding SendCommand}" IsVisible="{Binding !SendCommand.IsRunning}"
+                    ToolTip.Tip="Send the prompt to the model (Enter). Some providers ask money for it" AutomationProperties.Name="Send">
+                <PathIcon Data="{StaticResource SendIcon}" />
+            </Button>
+            <Button Name="StopButton" Grid.Column="1" Classes="toolbar" Command="{Binding SendCancelCommand}" IsVisible="{Binding SendCommand.IsRunning}"
+                    ToolTip.Tip="Stop" AutomationProperties.Name="Stop">
+                <PathIcon Data="{StaticResource StopIcon}" />
+            </Button>
+        </Grid>
+        <TextBlock Name="TestMessage" Classes="subtle" TextWrapping="Wrap" Text="{Binding Message}"
+                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBox Name="AnswerBox" Text="{Binding Answer, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"
+                 AutomationProperties.Name="Answer" IsVisible="{Binding Answer, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+</UserControl>

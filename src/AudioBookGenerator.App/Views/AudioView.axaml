@@ -1,0 +1,287 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Audiobooks"
+             x:Class="AudioBookGenerator.App.Views.AudioView"
+             x:DataType="vm:AudioViewModel">
+    <Panel Name="Page">
+        <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="BottomEdgeAlignedLeft" Closed="OnCardClosed">
+                <StackPanel Name="SpeakerCard" MinWidth="200" MaxWidth="320" Spacing="8" DataContext="{Binding Graph.Card}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <views:LaneDot Lane="{Binding Lane}" Width="9" Height="9" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Lane.Name}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Classes="subtle" Text="{Binding Lane.OtherNames}" IsVisible="{Binding !!Lane.OtherNames.Length}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource SpeakerIcon}" Width="14" Height="14" IsVisible="{Binding HasVoice}" />
+                        <TextBlock Text="{Binding Voice}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !!Lane.LevelText.Length}">
+                        <views:SignalBars Level="{Binding Lane.Level}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Lane.LevelText}" />
+                    </StackPanel>
+                    <TextBlock Classes="subtle" Text="{Binding Facts}" IsVisible="{Binding !!Facts.Length}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Name="CardProfileButton" Classes="toolbar" IsVisible="{Binding HasProfile}" Click="OnCardLeft"
+                                ToolTip.Tip="Open the profile, with the voice" AutomationProperties.Name="Open the profile, with the voice"
+                                Command="{Binding $parent[views:AudioView].((vm:AudioViewModel)DataContext).OpenProfileCommand, FallbackValue={x:Null}}">
+                            <PathIcon Data="{StaticResource PersonIcon}" />
+                        </Button>
+                        <Button Name="CardCastingButton" Classes="toolbar" IsVisible="{Binding IsInBooks}" Click="OnCardLeft"
+                                ToolTip.Tip="Add character" AutomationProperties.Name="Add character"
+                                Command="{Binding $parent[views:AudioView].((vm:AudioViewModel)DataContext).OpenCastingCommand, FallbackValue={x:Null}}">
+                            <PathIcon Data="{StaticResource PeopleIcon}" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Flyout>
+        </FlyoutBase.AttachedFlyout>
+        <Border Classes="listField" IsVisible="{Binding Tree.IsEmpty}">
+            <TextBlock Classes="subtle" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Text="No books yet. Import a book on the Books page. Then make its audio here." />
+        </Border>
+        <Border Classes="listField" IsVisible="{Binding !Tree.IsEmpty}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Classes="toolbarRow">
+                    <DockPanel HorizontalSpacing="8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                            <Button Name="AddCharactersButton" Classes="toolbar" Command="{Binding AddCharactersCommand}" ToolTip.Tip="{Binding Graph.AddLabel}"
+                                    AutomationProperties.Name="{Binding Graph.AddLabel}">
+                                <PathIcon Data="{StaticResource PeopleIcon}" />
+                            </Button>
+                            <DropDownButton Name="SpeakersButton" Content="{Binding Graph.Filter.Label}" ToolTip.Tip="Choose which speakers the graph shows">
+                                <DropDownButton.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <DockPanel Width="320" MaxHeight="480" DataContext="{Binding Graph.Filter}">
+                                            <DockPanel.Resources>
+                                                <DataTemplate x:Key="SpeakerRow" x:DataType="vm:SpeakerViewModel">
+                                                    <CheckBox IsChecked="{Binding IsShown}" AutomationProperties.Name="{Binding Lane.Name}" Margin="16,0,12,0"
+                                                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                            <views:LaneDot Grid.Column="0" Lane="{Binding Lane}" Width="9" Height="9" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Lane.Name}" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Lane.OtherNames}" />
+                                                            <TextBlock Grid.Column="2" Classes="subtle" Text="{Binding Lane.UsesText}" VerticalAlignment="Center" />
+                                                            <views:SignalBars Grid.Column="3" Level="{Binding Lane.Level}" VerticalAlignment="Center"
+                                                                              ToolTip.Tip="{Binding Lane.LevelText}" />
+                                                        </Grid>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </DockPanel.Resources>
+                                            <TextBox Name="SpeakerSearch" DockPanel.Dock="Top" Text="{Binding SearchText}" PlaceholderText="Search names" Margin="0,0,0,6" />
+                                            <StackPanel DockPanel.Dock="Top" IsVisible="{Binding HasSteps}" Margin="0,0,12,8">
+                                                <TextBlock Classes="subtle" Text="{Binding RangeLabel}" TextTrimming="CharacterEllipsis" />
+                                                <!-- Avalonia has no slider with two handles. These two lie on each other, and only their handles take a click. -->
+                                                <Panel>
+                                                    <views:ZoneStrip Name="Zones" Zones="{Binding Zones}" From="{Binding From}" To="{Binding To}" Command="{Binding ShowZoneCommand}"
+                                                                     ToolTip.Tip="Main: many uses of the name, in many chapters. Side: fewer. Minor: seldom. One-off: in 1 chapter. A click shows only this group." />
+                                                    <Slider Name="FromSlider" Classes="range" Maximum="{Binding LastStep}" Value="{Binding From}" TickFrequency="1"
+                                                            IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" VerticalAlignment="Top"
+                                                            AutomationProperties.Name="Least important character" ToolTip.Tip="The least important character that shows" />
+                                                    <Slider Name="ToSlider" Classes="range" Maximum="{Binding LastStep}" Value="{Binding To}" TickFrequency="1"
+                                                            IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" VerticalAlignment="Top"
+                                                            AutomationProperties.Name="Most important character" ToolTip.Tip="The most important character that shows" />
+                                                </Panel>
+                                            </StackPanel>
+                                            <Button Name="AllSpeakersButton" DockPanel.Dock="Bottom" Classes="link" Content="Show all" Margin="0,8,0,0"
+                                                    Command="{Binding ShowAllCommand}" />
+                                            <ScrollViewer>
+                                                <StackPanel>
+                                                    <CheckBox Name="VoicedBox" Content="{Binding Voiced.Title}" IsChecked="{Binding Voiced.IsChecked}"
+                                                              IsVisible="{Binding !Voiced.IsEmpty}" FontWeight="SemiBold" />
+                                                    <ItemsControl ItemsSource="{Binding Voiced.Speakers}" ItemTemplate="{StaticResource SpeakerRow}" />
+                                                    <CheckBox Name="VoicelessBox" Content="{Binding Voiceless.Title}" IsChecked="{Binding Voiceless.IsChecked}"
+                                                              IsVisible="{Binding !Voiceless.IsEmpty}" FontWeight="SemiBold" />
+                                                    <ItemsControl ItemsSource="{Binding Voiceless.Speakers}" ItemTemplate="{StaticResource SpeakerRow}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <VirtualizingStackPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Flyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <Button Name="AudioButton" Classes="primary dialog" Command="{Binding MakeAudioCommand}" AutomationProperties.Name="Make audio"
+                                    ToolTip.Tip="Makes an audio file for each selected chapter, with the voices of the characters">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{StaticResource HeadphonesIcon}" />
+                                    <TextBlock Text="Make audio" />
+                                </StackPanel>
+                            </Button>
+                            <Button Name="NarratorButton" Classes="dialog" Command="{Binding Narration.ListCommand}"
+                                    IsEnabled="{Binding Run.IsIdle}" AutomationProperties.Name="Choose narrator"
+                                    ToolTip.Tip="Choose who tells the selected chapters. A right click on a chapter opens the same list.">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <DockPanel Width="340" MaxHeight="420">
+                                            <TextBlock DockPanel.Dock="Top" Text="{Binding Narration.Question}" Margin="0,0,0,8" />
+                                            <TextBox Name="NarratorFilter" DockPanel.Dock="Top" Text="{Binding Narration.FilterText}" PlaceholderText="Search"
+                                                     IsVisible="{Binding Narration.CanChoose}" Margin="0,0,0,6" />
+                                            <ScrollViewer IsVisible="{Binding Narration.CanChoose}">
+                                                <ItemsControl ItemsSource="{Binding Narration.Choices}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:NarratorChoiceViewModel">
+                                                            <Button Classes="link" Margin="0,4,12,4" Command="{Binding ChooseCommand}" Click="OnNarratorChosen">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Classes="subtle" Text="{Binding Hint}" IsVisible="{Binding !!Hint.Length}" />
+                                                                    <TextBlock Classes="subtle" Text="No voice yet" IsVisible="{Binding !HasVoice}" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{StaticResource NarratorIcon}" />
+                                    <TextBlock Text="Choose narrator" />
+                                </StackPanel>
+                            </Button>
+                            <Button Name="RephrasesButton" Classes="dialog" Command="{Binding Rephrases.ToggleCommand}" AutomationProperties.Name="Rephrases"
+                                    ToolTip.Tip="Rephrases">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{StaticResource RephraseIcon}" />
+                                    <TextBlock Text="Rephrases" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </DockPanel>
+                </Border>
+                <Panel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="16,8,16,6" IsEnabled="{Binding Run.IsIdle}">
+                            <CheckBox Name="AllBooks" Content="All books" IsChecked="{Binding Tree.IsChecked}" />
+                            <TextBlock Classes="subtle" Text="{Binding Tree.Label}" VerticalAlignment="Center"
+                                       ToolTip.Tip="Click a chapter to select it, or again to deselect it. Hold Ctrl to add a chapter, or Shift to select all up to it." />
+                        </StackPanel>
+                        <!-- The same columns as the rows, so that the bar is below the lines. -->
+                        <Grid DockPanel.Dock="Bottom" Margin="16,0,20,4" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" MaxWidth="400" />
+                                <ColumnDefinition Width="3*" />
+                            </Grid.ColumnDefinitions>
+                            <!-- Has the width of the lines, also while the bar is hidden. -->
+                            <Border Name="LaneView" Grid.Column="1" />
+                            <views:LaneScrollBar x:Name="LaneScroll" Grid.Column="1" Lanes="{Binding Graph.LaneCount}" View="{Binding #LaneView.Bounds.Width}" />
+                        </Grid>
+                        <ScrollViewer IsEnabled="{Binding Run.IsIdle}">
+                            <ItemsControl Name="Graph" ItemsSource="{Binding Graph.Rows}" Margin="8,0,12,8" PointerWheelChanged="OnWheel" XYFocus.NavigationModes="Keyboard"
+                                          KeyboardNavigation.TabNavigation="Once">
+                                <ItemsControl.DataTemplates>
+                                    <DataTemplate DataType="vm:BookRowViewModel">
+                                        <Panel>
+                                            <views:RowButton Classes="graphRow" Classes.selected="{Binding Book.IsChecked, TargetNullValue=False}"
+                                                             Click="OnRowClick" ContextRequested="OnRowMenu"
+                                                             AutomationProperties.Name="{Binding Title}" ToolTip.Tip="Select all chapters of the book, or none">
+                                                <Grid Margin="8,0" ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2*" MaxWidth="400" />
+                                                        <ColumnDefinition Width="3*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" Margin="24,0,0,0" />
+                                                    <views:TrackView Grid.Column="1" Track="{Binding Track}" LaneClick="OnLaneClick"
+                                                                     Offset="{Binding #LaneScroll.Value}"
+                                                                     OpenLane="{Binding $parent[UserControl].((vm:AudioViewModel)DataContext).Graph.Card.Lane, FallbackValue={x:Null}}" />
+                                                </Grid>
+                                            </views:RowButton>
+                                            <Button Classes="toolbar small fold" Classes.open="{Binding IsExpanded}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                                    Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
+                                                <Path Data="M2,0 L6,4 L2,8" />
+                                            </Button>
+                                        </Panel>
+                                    </DataTemplate>
+                                    <DataTemplate DataType="vm:ChapterRowViewModel">
+                                        <Panel>
+                                            <views:RowButton Classes="graphRow" Classes.selected="{Binding Chapter.IsChecked}"
+                                                             Click="OnRowClick" ContextRequested="OnRowMenu" Loaded="OnRowLoaded"
+                                                             AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Tip}">
+                                                <Grid Margin="8,0" ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2*" MaxWidth="400" />
+                                                        <ColumnDefinition Width="3*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- The space at the right is for the button that plays the audio. -->
+                                                    <Grid Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="44,0,32,0">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding Chapter.Narrator}" VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                                    </Grid>
+                                                    <views:TrackView Grid.Column="1" Track="{Binding Track}" IsSelected="{Binding Chapter.IsChecked}" LaneClick="OnLaneClick"
+                                                                     Offset="{Binding #LaneScroll.Value}"
+                                                                     OpenLane="{Binding $parent[UserControl].((vm:AudioViewModel)DataContext).Graph.Card.Lane, FallbackValue={x:Null}}" />
+                                                </Grid>
+                                            </views:RowButton>
+                                            <Grid Margin="8,0" ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2*" MaxWidth="400" />
+                                                    <ColumnDefinition Width="3*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Classes="toolbar small" HorizontalAlignment="Right" ToolTip.Tip="Play the audio of the chapter"
+                                                        IsVisible="{Binding Chapter.HasAudio}" CommandParameter="{Binding Chapter}"
+                                                        Command="{Binding $parent[UserControl].((vm:AudioViewModel)DataContext).PlayAudioCommand, FallbackValue={x:Null}}">
+                                                    <PathIcon Data="{StaticResource PlayIcon}" />
+                                                </Button>
+                                            </Grid>
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.DataTemplates>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                    <!-- Below the toolbar, and not in the mode Overlay: there, a click on a chapter or on Make audio only closes the drawer. -->
+                    <SplitView Name="RephrasesDrawer" Classes="drawer" DisplayMode="Inline" IsPaneOpen="{Binding Rephrases.IsOpen, Mode=OneWay}">
+                        <SplitView.Pane>
+                            <Border Classes="drawer" IsEnabled="{Binding Rephrases.IsOpen}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,8">
+                                        <TextBlock Grid.Column="0" Text="Rephrases" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <Button Name="CloseRephrasesButton" Grid.Column="1" Classes="toolbar" Command="{Binding Rephrases.ToggleCommand}"
+                                                ToolTip.Tip="Close" AutomationProperties.Name="Close">
+                                            <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+                                        </Button>
+                                    </Grid>
+                                    <Border DockPanel.Dock="Top" Classes="separator" Margin="8,0,8,6" />
+                                    <SelectableTextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Rephrases.Error}" Margin="8,0,8,8"
+                                                         IsVisible="{Binding Rephrases.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <Button Name="AddRephraseButton" DockPanel.Dock="Bottom" Classes="dialog" Content="Add" Margin="8,8,8,0"
+                                            Command="{Binding Rephrases.AddCommand}" />
+                                    <ScrollViewer>
+                                        <ItemsControl Name="RephraseList" ItemsSource="{Binding Rephrases.Rows}" Margin="8,0,12,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RephraseViewModel">
+                                                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6" Margin="0,2">
+                                                        <TextBox Grid.Column="0" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" MaxLength="100" PlaceholderText="In the book"
+                                                                 AutomationProperties.Name="In the book" Loaded="OnRephraseLoaded"
+                                                                 ToolTip.Tip="In the book" />
+                                                        <TextBox Grid.Column="1" Text="{Binding Spoken, UpdateSourceTrigger=LostFocus}" MaxLength="100" PlaceholderText="Say it as"
+                                                                 AutomationProperties.Name="Say it as" ToolTip.Tip="Say it as" />
+                                                        <Button Grid.Column="2" Classes="toolbar small" ToolTip.Tip="Delete" AutomationProperties.Name="Delete"
+                                                                CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:AudioViewModel)DataContext).Rephrases.DeleteCommand, FallbackValue={x:Null}}">
+                                                            <PathIcon Data="{StaticResource DeleteIcon}" />
+                                                        </Button>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </SplitView.Pane>
+                    </SplitView>
+                </Panel>
+            </DockPanel>
+        </Border>
+    </Panel>
+</UserControl>

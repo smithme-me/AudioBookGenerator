@@ -1,0 +1,88 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The colors of Windows Settings. Views use them through DynamicResource, so that they follow a change of the theme. -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- The window tint over the blur, and the solid background when there is no blur. -->
+            <SolidColorBrush x:Key="WindowFallbackBrush" Color="#F3F3F3" />
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="ListCardBackgroundBrush" Color="#C8FBFBFB" />
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="ChromeBorderBrush" Color="#1A000000" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#9E000000" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#9D5D00" />
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#1FFF9800" />
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="PopupStrokeBrush" Color="#33000000" />
+            <SolidColorBrush x:Key="TimelinePointBrush" Color="#8A8A8A" />
+            <!-- The narrator in the audio graph. LaneColors calculates the colors of the characters. -->
+            <SolidColorBrush x:Key="NarratorBrush" Color="#5C5C5C" />
+            <!-- Caption button hover and press: WinUI's SubtleFillColorSecondary and Tertiary, as Windows 11 uses. -->
+            <SolidColorBrush x:Key="CaptionButtonBackground" Color="#09000000" />
+            <SolidColorBrush x:Key="CaptionButtonBorderBrush" Color="#06000000" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#72000000" />
+            <SolidColorBrush x:Key="ScrollThumbPointerOverBrush" Color="#9E000000" />
+            <SolidColorBrush x:Key="ScrollTrackBrush" Color="#E6F9F9F9" />
+            <!-- Accent text and icons: a darker shade on light, a lighter one on dark, as WinUI does. -->
+            <SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource SystemAccentColorDark1}" />
+            <!-- The input boxes: Fluent gives them a line with the contrast of text. A box in use keeps the accent color. -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="#66FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#99FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#26000000" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4D000000" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#66FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#99FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#99FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#26000000" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4D000000" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#4D000000" />
+            <BoxShadows x:Key="PopupShadow">0 4 14 0 #33000000</BoxShadows>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="WindowFallbackBrush" Color="#202020" />
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="ListCardBackgroundBrush" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#19000000" />
+            <SolidColorBrush x:Key="ChromeBorderBrush" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#C5FFFFFF" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#FCE100" />
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#26FCE100" />
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#FF99A4" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="PopupStrokeBrush" Color="#33FFFFFF" />
+            <SolidColorBrush x:Key="TimelinePointBrush" Color="#A0A0A0" />
+            <SolidColorBrush x:Key="NarratorBrush" Color="#C8C8C8" />
+            <SolidColorBrush x:Key="CaptionButtonBackground" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="CaptionButtonBorderBrush" Color="#0AFFFFFF" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#8BFFFFFF" />
+            <SolidColorBrush x:Key="ScrollThumbPointerOverBrush" Color="#C5FFFFFF" />
+            <SolidColorBrush x:Key="ScrollTrackBrush" Color="#E62C2C2C" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource SystemAccentColorLight2}" />
+            <SolidColorBrush x:Key="TextControlBackground" Color="#08FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1F1F1F" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4DFFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#08FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4DFFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#4DFFFFFF" />
+            <BoxShadows x:Key="PopupShadow">0 4 14 0 #99000000</BoxShadows>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <!-- The Windows 11 close button red (Avalonia's default is the Windows 10 red). -->
+    <SolidColorBrush x:Key="LogoBrush" Color="#77667D" />
+    <SolidColorBrush x:Key="CaptionButtonCloseBackground" Color="#C42B1C" />
+    <SolidColorBrush x:Key="CaptionButtonCloseBorderBrush" Color="#C83C31" />
+    <!-- Used by the drawn window decorations; transparent lets the window tint show. -->
+    <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="Transparent" />
+    <!-- An expander is a line of text, not a box. -->
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+</ResourceDictionary>

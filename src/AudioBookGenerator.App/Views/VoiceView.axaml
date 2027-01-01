@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Characters"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.VoiceView"
+             x:DataType="vm:CharacterViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding Voice.Settings.CloseCommand}" />
+    </UserControl.KeyBindings>
+    <Panel>
+        <ScrollViewer>
+            <StackPanel Spacing="10" Margin="20,16,20,20">
+                <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Description" Margin="0,7,0,0" ToolTip.Tip="{Binding VoiceText.Meaning}" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <!-- Not one group: with another item on the page, a group would change the choice of the item before it. -->
+                            <RadioButton Name="WriteButton" GroupName="Write" Content="Write it" IsChecked="{Binding !Voice.IsGuided}" />
+                            <RadioButton Name="GuideButton" GroupName="Guide" Content="Use the guide" IsChecked="{Binding Voice.IsGuided}" />
+                        </StackPanel>
+                        <TextBox Name="VoiceTextBox" Classes="long" TextWrapping="Wrap" IsVisible="{Binding !Voice.IsGuided}"
+                                 Text="{Binding VoiceText.Text, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding VoiceText.Placeholder}" />
+                        <Panel IsVisible="{Binding Voice.IsGuided}">
+                            <views:VoiceGuideView DataContext="{Binding Voice}" />
+                        </Panel>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Says" Margin="0,7,0,0" ToolTip.Tip="The words of the next sample" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
+                        <TextBox Name="SampleTextBox" TextWrapping="Wrap" MaxLength="300" Text="{Binding Voice.SampleText, UpdateSourceTrigger=LostFocus}" />
+                        <WrapPanel ItemSpacing="16" LineSpacing="4">
+                            <Button Name="StandardTextButton" Classes="link" Content="Standard text" Command="{Binding Voice.UseStandardTextCommand}"
+                                    ToolTip.Tip="Puts the first text back" />
+                            <Button Name="RainbowButton" Classes="link" Content="Rainbow Passage" Command="{Binding Voice.UseRainbowPassageCommand}"
+                                    ToolTip.Tip="A known text with a wide range of English sounds" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Seed" Margin="0,7,0,0"
+                               ToolTip.Tip="The same seed, description and words give the same voice again" />
+                    <TextBox Name="SeedTextBox" Grid.Row="2" Grid.Column="1" MaxLength="10" Width="150" HorizontalAlignment="Left"
+                             Text="{Binding Voice.Seed, UpdateSourceTrigger=LostFocus}" PlaceholderText="Random" />
+                    <WrapPanel Grid.Row="3" Grid.Column="1" ItemSpacing="8" LineSpacing="8">
+                        <Button Name="MakeVoiceButton" Content="Make a sample" Command="{Binding Voice.MakeCommand}"
+                                ToolTip.Tip="Each sample is a new voice from the same description, unless you set a seed" />
+                        <Button Name="OtherVoicesButton" Content="Use another voice" Command="{Binding Voice.ListOthersCommand}"
+                                ToolTip.Tip="Hear the voices of the other personas and characters, and use one of them here">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <ScrollViewer MaxHeight="320" Width="420">
+                                        <Panel>
+                                            <TextBlock Classes="subtle" TextWrapping="Wrap" IsVisible="{Binding !Voice.Others.Count}"
+                                                       Text="No other persona or character has a sample yet." />
+                                            <ItemsControl ItemsSource="{Binding Voice.Others}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:OtherVoiceViewModel">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="0,2,12,2">
+                                                            <Button Grid.Column="0" Classes="toolbar small" ToolTip.Tip="Play" Command="{Binding PlayCommand}">
+                                                                <PathIcon Data="{StaticResource PlayIcon}" />
+                                                            </Button>
+                                                            <StackPanel Grid.Column="1" ToolTip.Tip="{Binding Description}">
+                                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Classes="subtle" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="2" Classes="link" Content="Use this" Command="{Binding UseCommand}"
+                                                                    Click="OnVoiceChosen" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Panel>
+                                    </ScrollViewer>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Name="DeleteUnusedButton" Content="Delete unused samples" Command="{Binding Voice.DeleteUnusedCommand}"
+                                IsVisible="{Binding Voice.HasUnused}" ToolTip.Tip="Keeps the sample with the mark Used" />
+                        <Button Content="Cancel" Command="{Binding Voice.MakeCancelCommand}" IsVisible="{Binding Voice.MakeCommand.IsRunning}" />
+                        <TextBlock Classes="subtle" Text="{Binding Voice.Status}" VerticalAlignment="Center"
+                                   IsVisible="{Binding Voice.MakeCommand.IsRunning}" />
+                    </WrapPanel>
+                </Grid>
+                <SelectableTextBlock Classes="error" Text="{Binding Voice.Error}" TextWrapping="Wrap"
+                                     IsVisible="{Binding Voice.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="subtle" Text="{Binding Voice.Hint}" TextWrapping="Wrap"
+                           IsVisible="{Binding Voice.Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl Name="Samples" ItemsSource="{Binding Voice.Samples}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TakeViewModel">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,2">
+                                <Button Grid.Column="0" Classes="toolbar small" ToolTip.Tip="Play" CommandParameter="{Binding Id}"
+                                        Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.PlayCommand, FallbackValue={x:Null}}">
+                                    <PathIcon Data="{StaticResource PlayIcon}" />
+                                </Button>
+                                <Button Grid.Column="1" Classes="toolbar small" ToolTip.Tip="Stop"
+                                        Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.StopSoundCommand, FallbackValue={x:Null}}">
+                                    <PathIcon Data="{StaticResource StopIcon}" />
+                                </Button>
+                                <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Classes="subtle" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" ToolTip.Tip="{Binding Description}" />
+                                <Button Grid.Column="4" Classes="link" Content="{Binding Seed, StringFormat='Seed {0}'}" VerticalAlignment="Center"
+                                        ToolTip.Tip="Make the next sample from this seed"
+                                        IsVisible="{Binding Seed, Converter={x:Static ObjectConverters.IsNotNull}}" CommandParameter="{Binding Seed}"
+                                        Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.UseSeedCommand, FallbackValue={x:Null}}" />
+                                <Panel Grid.Column="5">
+                                    <Border Classes="badge" IsVisible="{Binding IsUsed}">
+                                        <TextBlock Text="Used" />
+                                    </Border>
+                                    <Button Classes="link" Content="Use this" IsVisible="{Binding !IsUsed}" CommandParameter="{Binding Id}"
+                                            Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.UseCommand, FallbackValue={x:Null}}" />
+                                </Panel>
+                                <Button Name="CustomizeButton" Grid.Column="6" Classes="toolbar small" ToolTip.Tip="Customize this sample: pace, volume, pauses and more"
+                                        AutomationProperties.Name="Customize this sample" CommandParameter="{Binding Id}"
+                                        Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.CustomizeCommand, FallbackValue={x:Null}}">
+                                    <PathIcon Data="{StaticResource CustomizeIcon}" />
+                                </Button>
+                                <Button Grid.Column="7" Classes="toolbar small" ToolTip.Tip="Delete the sample" CommandParameter="{Binding Id}"
+                                        Command="{Binding $parent[UserControl].((vm:CharacterViewModel)DataContext).Voice.DeleteCommand, FallbackValue={x:Null}}">
+                                    <PathIcon Data="{StaticResource DeleteIcon}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <!-- Over the page, but not in the mode Overlay: there, a click on a sample or on the words closes the drawer and loses the draft. -->
+        <SplitView Name="SettingsDrawer" Classes="drawer" DisplayMode="Inline" IsPaneOpen="{Binding Voice.Settings.IsOpen, Mode=OneWay}">
+            <SplitView.Pane>
+                <Border Classes="drawer" IsEnabled="{Binding Voice.Settings.IsOpen}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,8">
+                            <TextBlock Grid.Column="0" Text="{Binding Voice.Settings.Title, StringFormat='Customize {0}'}" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button Name="CloseSettingsButton" Grid.Column="1" Classes="toolbar" Command="{Binding Voice.Settings.CloseCommand}"
+                                    ToolTip.Tip="Close without a new sample" AutomationProperties.Name="Close without a new sample">
+                                <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+                            </Button>
+                        </Grid>
+                        <Border DockPanel.Dock="Top" Classes="separator" Margin="8,0,8,6" />
+                        <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Voice.RehearseCommand.IsRunning}">
+                                <Button Content="Cancel" Command="{Binding Voice.RehearseCancelCommand}" />
+                                <TextBlock Classes="subtle" Text="{Binding Voice.Status}" TextWrapping="Wrap" MaxWidth="220" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
+                                <Button Name="RehearseButton" Grid.Column="0" Classes="toolbar" Command="{Binding Voice.RehearseCommand}"
+                                        AutomationProperties.Name="Hear it"
+                                        ToolTip.Tip="Hear it: says the words of the page with these settings. The speech server can need 1 to 3 minutes to change its model.">
+                                    <PathIcon Data="{StaticResource SpeakerIcon}" />
+                                </Button>
+                                <Button Name="ResetVoiceButton" Grid.Column="1" Classes="toolbar" Command="{Binding Voice.Settings.ResetCommand}"
+                                        ToolTip.Tip="Standard settings" AutomationProperties.Name="Standard settings">
+                                    <PathIcon Data="{StaticResource ResetIcon}" />
+                                </Button>
+                                <Button Name="KeepButton" Grid.Column="3" Classes="primary" Content="Save as new sample" Command="{Binding Voice.KeepCommand}"
+                                        ToolTip.ShowOnDisabled="True"
+                                        ToolTip.Tip="Hear the settings first. The new sample has them and the sound that you heard, and the book uses it." />
+                            </Grid>
+                        </StackPanel>
+                        <ScrollViewer>
+                            <StackPanel Margin="8,0,12,0" Spacing="4">
+                                <ItemsControl Name="Dials" ItemsSource="{Binding Voice.Settings.Dials}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:VoiceDialViewModel">
+                                            <!-- The limits come before the value: a slider cuts a value to the limits that it has at that time. -->
+                                            <Grid ColumnDefinitions="116,*,68" ToolTip.Tip="{Binding Meaning}">
+                                                <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
+                                                <Slider Grid.Column="1" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                                        TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                                                        Value="{Binding Value}" AutomationProperties.Name="{Binding Label}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding ValueText}" VerticalAlignment="Center" TextAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="116,*">
+                                    <TextBlock Grid.Column="0" Text="Language" VerticalAlignment="Center"
+                                               ToolTip.Tip="Auto finds the language in each line. Choose one if a short line has a wrong accent." />
+                                    <ComboBox Name="LanguageBox" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Voice.Settings.Languages}"
+                                              SelectedItem="{Binding Voice.Settings.Language}" />
+                                </Grid>
+                                <CheckBox Name="StyleBox" Content="Copy the style of the sample" IsChecked="{Binding Voice.Settings.CopiesStyle}"
+                                          ToolTip.Tip="Off: only the voice comes from the sample. The text decides the speed and the mood, and the voice can be less like the sample." />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </SplitView.Pane>
+        </SplitView>
+    </Panel>
+</UserControl>

@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AudioBookGenerator.App.Views.TextWindow"
+        Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" CanMinimize="False" CanMaximize="False"
+        Classes="chrome childWindow">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="childTitleBar" />
+        <StackPanel Margin="20,8,20,20" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="LabelText" Classes="header" />
+                <TextBox x:Name="AnswerBox" MaxLength="80" TextChanged="OnTextChanged" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button x:Name="ConfirmButton" Classes="primary dialog" IsDefault="True" IsEnabled="False" Click="OnConfirm" />
+                <Button Classes="dialog" Content="Cancel" IsCancel="True" Click="OnCancel" />
+            </StackPanel>
+        </StackPanel>
+    </DockPanel>
+</Window>

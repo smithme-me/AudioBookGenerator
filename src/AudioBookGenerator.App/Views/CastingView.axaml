@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             xmlns:books="using:AudioBookGenerator.ViewModels.Books"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Casting"
+             x:Class="AudioBookGenerator.App.Views.CastingView"
+             x:DataType="vm:CastingViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding HideChaptersCommand}" />
+    </UserControl.KeyBindings>
+    <Panel>
+        <SplitView Name="ChapterDrawer" Classes="drawer" IsPaneOpen="{Binding IsChoosingChapters, Mode=TwoWay}">
+            <SplitView.Pane>
+                <Border Classes="drawer">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,4">
+                            <WrapPanel Grid.Column="0" ItemSpacing="12" IsEnabled="{Binding Run.IsIdle}">
+                                <CheckBox Name="AllReading" Content="All books" IsChecked="{Binding Tree.IsChecked}" />
+                                <TextBlock Classes="subtle" Text="{Binding Tree.Label}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <Button Name="HideChaptersButton" Grid.Column="1" Classes="toolbar" Command="{Binding HideChaptersCommand}"
+                                    ToolTip.Tip="Close the chapters">
+                                <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+                            </Button>
+                        </Grid>
+                        <Button Name="ReadAllButton" DockPanel.Dock="Bottom" Classes="link" Margin="8,8,8,0"
+                                Content="Read every word of these (slow)" Command="{Binding ReadAllCommand}"
+                                ToolTip.Tip="This also finds characters that the books seldom name. The model needs hours for a long book" />
+                        <TreeView Name="ReadingTree" ItemsSource="{Binding Tree.Books}" Background="Transparent" IsEnabled="{Binding Run.IsIdle}">
+                            <TreeView.Styles>
+                                <Style Selector="TreeView > TreeViewItem" x:DataType="books:BookViewModel">
+                                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                </Style>
+                            </TreeView.Styles>
+                            <TreeView.DataTemplates>
+                                <TreeDataTemplate DataType="books:BookViewModel" ItemsSource="{Binding Chapters}">
+                                    <views:NodeCheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Summary}" />
+                                </TreeDataTemplate>
+                                <DataTemplate DataType="books:ChapterViewModel">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <CheckBox Grid.Column="0" Content="{Binding Title}" IsChecked="{Binding IsChecked}" />
+                                        <Border Grid.Column="1" Classes="badge" IsVisible="{Binding IsRead}">
+                                            <TextBlock Text="Read" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </TreeView.DataTemplates>
+                        </TreeView>
+                    </DockPanel>
+                </Border>
+            </SplitView.Pane>
+
+            <DockPanel Margin="20,12,12,12">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,10">
+                    <TextBlock Grid.Column="0" Classes="title" Text="From books" VerticalAlignment="Center" />
+                    <Button Name="FindAgainButton" Grid.Column="1" Classes="icon" Command="{Binding FindAgainCommand}"
+                            IsVisible="{Binding !Cast.IsEmpty}" AutomationProperties.Name="Find again"
+                            ToolTip.Tip="Find again: make the list of the checked books new">
+                        <PathIcon Data="{StaticResource RefreshIcon}" />
+                    </Button>
+                    <Button Name="ShowChaptersButton" Grid.Column="2" Classes="icon" Classes.active="{Binding Tree.IsPartial}"
+                            Command="{Binding ShowChaptersCommand}" IsVisible="{Binding !Tree.IsEmpty}" AutomationProperties.Name="{Binding Tree.Label}"
+                            ToolTip.Tip="{Binding Tree.Label, StringFormat='{}{0}. Choose the books and the chapters that the text model reads'}">
+                        <Path Classes="book" Data="{StaticResource BookLines}" />
+                    </Button>
+                    <Button Name="WriteButton" Grid.Column="3" Classes="primary dialog" Content="Add selected" Command="{Binding WriteCommand}"
+                            IsVisible="{Binding !Cast.IsEmpty}"
+                            ToolTip.Tip="The text model reads about the checked characters, and adds their profiles" />
+                </Grid>
+                <CheckBox Name="AllCast" DockPanel.Dock="Top" Margin="8,0,8,8" IsChecked="{Binding Cast.IsChecked}"
+                          IsVisible="{Binding !Cast.IsEmpty}" IsEnabled="{Binding Run.IsIdle}">
+                    <TextBlock Text="{Binding Cast.Label}" TextTrimming="CharacterEllipsis" />
+                </CheckBox>
+                <WrapPanel DockPanel.Dock="Top" ItemSpacing="12" Margin="8,0,8,4" IsVisible="{Binding HasMissingBooks}">
+                    <TextBlock Classes="warning" Text="{Binding MissingBooks}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Name="FindMoreButton" Classes="link" Content="Find them" Command="{Binding FindCommand}" />
+                </WrapPanel>
+                <TextBlock Classes="subtle" DockPanel.Dock="Top" Margin="0,16,0,0" IsVisible="{Binding Tree.IsEmpty}"
+                           Text="This project has no book yet. Import one on the Books page." />
+                <Panel IsVisible="{Binding !Tree.IsEmpty}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420" IsVisible="{Binding Cast.IsEmpty}">
+                        <TextBlock Classes="subtle" TextWrapping="Wrap" TextAlignment="Center"
+                                   Text="First the app lists who is in the checked books. This takes a few minutes for each book. Then you choose who to add." />
+                        <Button Name="FindButton" Classes="primary dialog" Content="Find characters" HorizontalAlignment="Center" Command="{Binding FindCommand}" />
+                    </StackPanel>
+                    <ListBox Name="CastList" ItemsSource="{Binding Cast.Rows}" SelectedItem="{Binding Cast.Selected}" Background="Transparent" IsEnabled="{Binding Run.IsIdle}"
+                             IsVisible="{Binding !Cast.IsEmpty}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CastRowViewModel">
+                                <Grid Name="CastRow" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="12" Margin="0,0,8,0" Background="Transparent">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Merge" CommandParameter="{Binding}"
+                                                      Command="{Binding $parent[UserControl].((vm:CastingViewModel)DataContext).MergeCommand, FallbackValue={x:Null}}" />
+                                            <MenuItem Header="Separate" CommandParameter="{Binding}"
+                                                      Command="{Binding $parent[UserControl].((vm:CastingViewModel)DataContext).SeparateCommand, FallbackValue={x:Null}}" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <CheckBox Grid.Column="0" Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                                    <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding OtherNames}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="2" Classes="badge" IsVisible="{Binding IsAnimal}">
+                                        <TextBlock Text="Creature" />
+                                    </Border>
+                                    <Border Grid.Column="3" Classes="badge" IsVisible="{Binding HasProfile}">
+                                        <TextBlock Text="Added" />
+                                    </Border>
+                                    <TextBlock Grid.Column="4" Classes="subtle" Text="{Binding Uses}" VerticalAlignment="Center" MinWidth="80"
+                                               TextAlignment="Right" />
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal">
+                                        <Button Name="MergeButton" Classes="toolbar small" CommandParameter="{Binding}" AutomationProperties.Name="Merge"
+                                                Command="{Binding $parent[UserControl].((vm:CastingViewModel)DataContext).MergeCommand, FallbackValue={x:Null}}"
+                                                ToolTip.Tip="Merge with another name in the list that is the same character">
+                                            <PathIcon Data="{StaticResource MergeIcon}" />
+                                        </Button>
+                                        <Button Name="WriteOneButton" Classes="toolbar small" CommandParameter="{Binding}" AutomationProperties.Name="Add"
+                                                Command="{Binding $parent[UserControl].((vm:CastingViewModel)DataContext).WriteOneCommand, FallbackValue={x:Null}}"
+                                                ToolTip.Tip="Add only this character, or bring its profile up to date">
+                                            <PathIcon Data="{StaticResource AddIcon}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
+            </DockPanel>
+        </SplitView>
+    </Panel>
+</UserControl>

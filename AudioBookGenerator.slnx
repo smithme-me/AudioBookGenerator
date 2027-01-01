@@ -1,0 +1,72 @@
+<Solution>
+  <Folder Name="/build/">
+    <File Path="build/Check.ps1" />
+    <File Path="build/CodeRules.props" />
+    <File Path="build/Inspect-Code.ps1" />
+    <File Path="build/Layers.props" />
+    <File Path="build/Platform.targets" />
+    <File Path="build/protected-paths.txt" />
+    <File Path="build/SupportedOSPlatform.cs" />
+  </Folder>
+  <Folder Name="/build/banned/">
+    <File Path="build/banned/BannedSymbols.Blocking.txt" />
+    <File Path="build/banned/BannedSymbols.Console.txt" />
+    <File Path="build/banned/BannedSymbols.HttpClient.txt" />
+    <File Path="build/banned/BannedSymbols.LegacyNetwork.txt" />
+    <File Path="build/banned/BannedSymbols.Network.txt" />
+    <File Path="build/banned/BannedSymbols.NoReflection.txt" />
+    <File Path="build/banned/BannedSymbols.Os.txt" />
+    <File Path="build/banned/BannedSymbols.Process.txt" />
+    <File Path="build/banned/BannedSymbols.ProcessStart.txt" />
+    <File Path="build/banned/BannedSymbols.Reflection.txt" />
+    <File Path="build/banned/BannedSymbols.Settings.txt" />
+    <File Path="build/banned/BannedSymbols.Time.txt" />
+  </Folder>
+  <Folder Name="/build/rules/">
+    <File Path="build/rules/approved-log-names.txt" />
+    <File Path="build/rules/approved-references.txt" />
+    <File Path="build/rules/CodeRules.globalconfig" />
+    <File Path="build/rules/CodeRules.Tests.globalconfig" />
+    <File Path="build/rules/exceptions.txt" />
+    <File Path="build/rules/SonarLint.xml" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/add-a-feature.md" />
+    <File Path="docs/architecture.md" />
+    <File Path="docs/publish.md" />
+    <File Path="docs/testing.md" />
+    <File Path="docs/theming.md" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="AGENTS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="README.md" />
+    <File Path="STYLEGUIDE.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AudioBookGenerator.App/AudioBookGenerator.App.csproj" />
+    <Project Path="src/AudioBookGenerator.Cli/AudioBookGenerator.Cli.csproj" />
+    <Project Path="src/AudioBookGenerator.Core/AudioBookGenerator.Core.csproj" />
+    <Project Path="src/AudioBookGenerator.Data/AudioBookGenerator.Data.csproj" />
+    <Project Path="src/AudioBookGenerator.Platform/AudioBookGenerator.Platform.csproj" />
+    <Project Path="src/AudioBookGenerator.Platform.Linux/AudioBookGenerator.Platform.Linux.csproj" />
+    <Project Path="src/AudioBookGenerator.Platform.Mac/AudioBookGenerator.Platform.Mac.csproj" />
+    <Project Path="src/AudioBookGenerator.Platform.Windows/AudioBookGenerator.Platform.Windows.csproj" />
+    <Project Path="src/AudioBookGenerator.ViewModels/AudioBookGenerator.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/AudioBookGenerator.App.Tests/AudioBookGenerator.App.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Architecture.Tests/AudioBookGenerator.Architecture.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Cli.Tests/AudioBookGenerator.Cli.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Core.Tests/AudioBookGenerator.Core.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Data.Tests/AudioBookGenerator.Data.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Platform.Linux.Tests/AudioBookGenerator.Platform.Linux.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Platform.Mac.Tests/AudioBookGenerator.Platform.Mac.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Platform.Tests/AudioBookGenerator.Platform.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.Platform.Windows.Tests/AudioBookGenerator.Platform.Windows.Tests.csproj" />
+    <Project Path="tests/AudioBookGenerator.ViewModels.Tests/AudioBookGenerator.ViewModels.Tests.csproj" />
+  </Folder>
+</Solution>

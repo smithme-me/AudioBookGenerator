@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels"
+             x:Class="AudioBookGenerator.App.Views.ApiKeyView"
+             x:DataType="vm:ApiKeyViewModel"
+             IsVisible="{Binding IsOpen}">
+    <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="4">
+        <TextBox Name="ApiKeyBox" Grid.Column="0" Text="{Binding Text}" PasswordChar="●" PlaceholderText="API Key" />
+        <TextBox Name="KeyNameBox" Grid.Column="1" Text="{Binding Name}" PlaceholderText="Key name (blank for default)"
+                 ToolTip.Tip="Leave the name empty for the default key, which all programs that use AiTaskCli share. Type a name to give this app its own key. Without a new key, the app uses the key that is already saved with the name." />
+        <Button Name="SaveKeyButton" Grid.Column="2" Classes="toolbar" Command="{Binding SaveCommand}" ToolTip.Tip="Save the key">
+            <PathIcon Data="{StaticResource SaveIcon}" />
+        </Button>
+    </Grid>
+</UserControl>

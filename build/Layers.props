@@ -1,0 +1,41 @@
+<Project>
+  <!--
+    The only project references that the build allows (STYLEGUIDE.md, Structure): each layer references the layers
+    below it, never one beside or above it. ValidateLayers in Directory.Build.targets fails the build on any other
+    reference, and on a project that has no rule here.
+
+    A change here is an architecture decision: ask the maintainer first, and update docs/architecture.md.
+
+    PlatformTargets: the project imports build/Platform.targets, which adds the one platform implementation.
+  -->
+  <PropertyGroup>
+    <LayerPrefix>AudioBookGenerator.</LayerPrefix>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <LayerRule Include="AudioBookGenerator.Platform" References="" />
+    <LayerRule Include="AudioBookGenerator.Platform.Windows" References="AudioBookGenerator.Platform" />
+    <LayerRule Include="AudioBookGenerator.Platform.Mac" References="AudioBookGenerator.Platform" />
+    <LayerRule Include="AudioBookGenerator.Platform.Linux" References="AudioBookGenerator.Platform" />
+    <!-- The only project that reads and writes data outside the app: services, databases and files of the user. -->
+    <LayerRule Include="AudioBookGenerator.Data" References="AudioBookGenerator.Platform" />
+    <LayerRule Include="AudioBookGenerator.Core" References="AudioBookGenerator.Data" />
+    <LayerRule Include="AudioBookGenerator.ViewModels" References="AudioBookGenerator.Core" />
+    <!-- The command-line tool that makes the chapter files. It has no window and needs no platform implementation. -->
+    <LayerRule Include="AudioBookGenerator.Cli" References="AudioBookGenerator.Core" />
+    <LayerRule Include="AudioBookGenerator.App" References="AudioBookGenerator.ViewModels;AudioBookGenerator.Platform" PlatformTargets="true" />
+
+    <!-- They read the repository's files, so they reference nothing. -->
+    <LayerRule Include="AudioBookGenerator.Architecture.Tests" References="" />
+    <LayerRule Include="CodeRules.Tests" References="" />
+    <LayerRule Include="AudioBookGenerator.Data.Tests" References="AudioBookGenerator.Data" />
+    <LayerRule Include="AudioBookGenerator.Core.Tests" References="AudioBookGenerator.Core" />
+    <LayerRule Include="AudioBookGenerator.Cli.Tests" References="AudioBookGenerator.Cli" />
+    <LayerRule Include="AudioBookGenerator.ViewModels.Tests" References="AudioBookGenerator.ViewModels" />
+    <LayerRule Include="AudioBookGenerator.App.Tests" References="AudioBookGenerator.App;AudioBookGenerator.ViewModels" PlatformTargets="true" />
+    <LayerRule Include="AudioBookGenerator.Platform.Tests" References="AudioBookGenerator.Platform" />
+    <LayerRule Include="AudioBookGenerator.Platform.Windows.Tests" References="AudioBookGenerator.Platform.Windows" />
+    <LayerRule Include="AudioBookGenerator.Platform.Mac.Tests" References="AudioBookGenerator.Platform.Mac" />
+    <LayerRule Include="AudioBookGenerator.Platform.Linux.Tests" References="AudioBookGenerator.Platform.Linux" />
+  </ItemGroup>
+</Project>

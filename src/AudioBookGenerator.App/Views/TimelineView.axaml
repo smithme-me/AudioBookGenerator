@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Timeline"
+             x:Class="AudioBookGenerator.App.Views.TimelineView"
+             x:DataType="vm:TimelineViewModel">
+    <StackPanel Spacing="4">
+        <SelectableTextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <ItemsControl Name="TimelineGroups" ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TimelineGroupViewModel">
+                    <StackPanel>
+                        <Border Classes="time" ToolTip.Tip="{Binding Title}">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                        <Panel>
+                            <Border Width="2" Margin="39,0,0,0" HorizontalAlignment="Left" Background="{DynamicResource PopupStrokeBrush}" />
+                            <Button Classes="slot" IsEnabled="{Binding CanAdd}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="Add what happens here"
+                                    Command="{Binding $parent[UserControl].((vm:TimelineViewModel)DataContext).AddToTopCommand, FallbackValue={x:Null}}" />
+                        </Panel>
+
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TimelineRowViewModel">
+                                    <Grid ColumnDefinitions="28,24,*" RowDefinitions="Auto,Auto,Auto">
+                                        <!-- The line of time. -->
+                                        <Border Grid.Column="1" Grid.RowSpan="3" Width="2" HorizontalAlignment="Center"
+                                                Background="{DynamicResource PopupStrokeBrush}" />
+                                        <ToggleButton Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Classes="moment" Classes.away="{Binding !HasCharacter}" IsChecked="{Binding IsOpen}"
+                                                      ToolTip.Tip="{Binding Tip}">
+                                            <Grid ColumnDefinitions="28,24,Auto,*,Auto" Height="28">
+                                                <TextBlock Grid.Column="0" Classes="subtle" Text="{Binding Number}" TextAlignment="Right" VerticalAlignment="Center" />
+                                                <Ellipse Grid.Column="1" Classes="point" Classes.full="{Binding HasPins}" />
+                                                <TextBlock Grid.Column="2" Classes="chapter" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" Width="170" IsVisible="{Binding !!Title.Length}" />
+                                                <TextBlock Grid.Column="3" Classes="subtle preview" Text="{Binding Preview}" Margin="4,0,0,0" />
+                                                <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Center">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:PersonaMarkViewModel">
+                                                            <Border Classes="badge" Margin="6,0,4,0">
+                                                                <TextBlock Text="{Binding Persona}" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </ToggleButton>
+
+                                        <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding Opened}" HorizontalContentAlignment="Stretch">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate x:DataType="vm:TimelineRowViewModel">
+                                                    <StackPanel Margin="4,2,0,12">
+                                                        <ItemsControl ItemsSource="{Binding Pins}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:PinViewModel">
+                                                                    <Border Classes="pin" Margin="0,2,0,6">
+                                                                        <StackPanel>
+                                                                            <TextBox Classes="pin" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"
+                                                                                     AcceptsReturn="True" PlaceholderText="What happens here?" ToolTip.Tip="{Binding Tip}"
+                                                                                     IsReadOnly="{Binding !CanChange}" Loaded="OnPinLoaded" />
+                                                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="8,0,2,2">
+                                                                                <TextBlock Grid.Column="0" Classes="subtle" Text="{Binding WithText}" VerticalAlignment="Center"
+                                                                                           TextTrimming="CharacterEllipsis" />
+                                                                                <Button Grid.Column="1" Classes="toolbar small quiet" ToolTip.Tip="Choose who takes part"
+                                                                                        IsVisible="{Binding HasPeople}">
+                                                                                    <PathIcon Data="{StaticResource PeopleIcon}" />
+                                                                                    <Button.Flyout>
+                                                                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                                                                            <ScrollViewer MaxHeight="280">
+                                                                                                <ItemsControl ItemsSource="{Binding People}">
+                                                                                                    <ItemsControl.ItemTemplate>
+                                                                                                        <DataTemplate x:DataType="vm:PersonViewModel">
+                                                                                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                                                                                                        </DataTemplate>
+                                                                                                    </ItemsControl.ItemTemplate>
+                                                                                                </ItemsControl>
+                                                                                            </ScrollViewer>
+                                                                                        </Flyout>
+                                                                                    </Button.Flyout>
+                                                                                </Button>
+                                                                                <Button Grid.Column="2" Classes="toolbar small quiet" ToolTip.Tip="Delete from the timeline"
+                                                                                        IsVisible="{Binding CanChange}" CommandParameter="{Binding}"
+                                                                                        Command="{Binding $parent[UserControl].((vm:TimelineViewModel)DataContext).DeletePinCommand, FallbackValue={x:Null}}">
+                                                                                    <PathIcon Data="{StaticResource DeleteIcon}" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <ItemsControl ItemsSource="{Binding Personas}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:PersonaMarkViewModel">
+                                                                    <ToggleButton Classes="persona" Content="{Binding Persona}" IsChecked="{Binding IsOn, Mode=OneWay}"
+                                                                                  ToolTip.Tip="Put this persona in the chapter, or take it out" CommandParameter="{Binding}"
+                                                                                  Command="{Binding $parent[UserControl].((vm:TimelineViewModel)DataContext).ToggleCommand, FallbackValue={x:Null}}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <Button Classes="link" Margin="0,2,0,0" Content="Add what happens here" IsVisible="{Binding CanAdd}" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:TimelineViewModel)DataContext).AddToRowCommand, FallbackValue={x:Null}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+                                        <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Classes="slot" IsEnabled="{Binding CanAddBeside}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="Add what happens here"
+                                                Command="{Binding $parent[UserControl].((vm:TimelineViewModel)DataContext).AddBelowCommand, FallbackValue={x:Null}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

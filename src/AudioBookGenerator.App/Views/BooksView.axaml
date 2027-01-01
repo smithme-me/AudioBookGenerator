@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Books"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.BooksView"
+             x:DataType="vm:BooksViewModel"
+             DragDrop.AllowDrop="True">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding ClearSelectionCommand}" />
+    </UserControl.KeyBindings>
+    <Border Name="DropZone" Classes="listField">
+        <!-- Inline, not over the books: a click on another book then adds it to the selection. -->
+        <SplitView Name="BookDrawer" Classes="drawer" DisplayMode="Inline" IsPaneOpen="{Binding HasSelection, Mode=OneWay}">
+            <SplitView.Pane>
+                <Border Classes="drawer" IsEnabled="{Binding HasSelection}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="4" Margin="0,0,0,8">
+                            <Button Name="FindInBookButton" Grid.Column="0" Classes="toolbar primary" Command="{Binding FindCharactersCommand}"
+                                    CommandParameter="{Binding DrawerBooks}" ToolTip.Tip="Find characters">
+                                <PathIcon Data="{StaticResource PeopleIcon}" />
+                            </Button>
+                            <Button Name="OpenLocationButton" Grid.Column="1" Classes="toolbar" Command="{Binding OpenLocationCommand}"
+                                    CommandParameter="{Binding DrawerBooks}" ToolTip.Tip="Open folder">
+                                <PathIcon Data="{StaticResource OpenFolderIcon}" />
+                            </Button>
+                            <Button Name="DeleteBookButton" Grid.Column="2" Classes="toolbar" Command="{Binding DeleteCommand}"
+                                    CommandParameter="{Binding DrawerBooks}" ToolTip.Tip="Delete">
+                                <PathIcon Data="{StaticResource DeleteIcon}" Width="14" Height="14" />
+                            </Button>
+                            <Button Name="CloseBookButton" Grid.Column="4" Classes="toolbar" Command="{Binding ClearSelectionCommand}"
+                                    ToolTip.Tip="Close">
+                                <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+                            </Button>
+                        </Grid>
+                        <Border DockPanel.Dock="Top" Classes="separator" Margin="8,0,8,6" />
+                        <ScrollViewer>
+                            <ItemsControl Name="SelectedBooks" Margin="0,0,12,0" ItemsSource="{Binding DrawerBooks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BookViewModel">
+                                        <StackPanel>
+                                            <Button Classes="row file fold" Classes.open="{Binding IsExpanded}" Command="{Binding ToggleChaptersCommand}"
+                                                    ToolTip.Tip="{Binding Title}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                    <Path Grid.Column="0" Data="M2,0 L6,4 L2,8" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Classes="subtle" Text="{Binding Summary}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <ItemsControl Name="ChapterList" Margin="16,0,0,4" ItemsSource="{Binding Chapters}" IsVisible="{Binding IsExpanded}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ChapterViewModel">
+                                                        <Button Classes="row file" ToolTip.Tip="{Binding Title, StringFormat='Open {0}'}" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:BooksViewModel)DataContext).OpenChapterCommand, FallbackValue={x:Null}}">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                <TextBlock Grid.Column="0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding Words}" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </SplitView.Pane>
+
+            <Panel Margin="8">
+                <ScrollViewer>
+                    <ItemsControl Name="Shelf" ItemsSource="{Binding Shelf}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="vm:BookViewModel">
+                                <views:RowButton Classes="tile" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Title}" Click="OnBookClick">
+                                    <views:RowButton.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Find characters" CommandParameter="{Binding Alone}"
+                                                      Command="{Binding $parent[UserControl].((vm:BooksViewModel)DataContext).FindCharactersCommand, FallbackValue={x:Null}}" />
+                                            <MenuItem Header="Open folder" CommandParameter="{Binding Alone}"
+                                                      Command="{Binding $parent[UserControl].((vm:BooksViewModel)DataContext).OpenLocationCommand, FallbackValue={x:Null}}" />
+                                            <MenuItem Header="Delete" CommandParameter="{Binding Alone}"
+                                                      Command="{Binding $parent[UserControl].((vm:BooksViewModel)DataContext).DeleteCommand, FallbackValue={x:Null}}" />
+                                        </ContextMenu>
+                                    </views:RowButton.ContextMenu>
+                                    <StackPanel Spacing="6">
+                                        <Path Classes="book" Data="{StaticResource BookLines}" />
+                                        <TextBlock Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="subtle" Text="{Binding Summary}" TextAlignment="Center" />
+                                    </StackPanel>
+                                </views:RowButton>
+                            </DataTemplate>
+                            <DataTemplate DataType="vm:ImportPlaceViewModel">
+                                <Button Name="ImportButton" Classes="tile" Command="{Binding ImportCommand}"
+                                        ToolTip.Tip="Each EPUB, PDF, MOBI, ODT, TXT or HTML file becomes one text file for each chapter. You can also drop the files here">
+                                    <StackPanel Spacing="6">
+                                        <Panel HorizontalAlignment="Center">
+                                            <Path Classes="book ghost" Data="{StaticResource BookLines}" />
+                                            <PathIcon Classes="ghost" Data="{StaticResource AddIcon}" Margin="6,0,0,12" />
+                                        </Panel>
+                                        <TextBlock Text="{Binding Title}" TextAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Classes="subtle" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Tree.IsEmpty}" IsHitTestVisible="False"
+                           Text="No books yet. Drop EPUB, PDF, MOBI, ODT, TXT or HTML files here, or press Add. The app cuts them into chapter files." />
+            </Panel>
+        </SplitView>
+    </Border>
+</UserControl>

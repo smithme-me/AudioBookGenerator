@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Characters"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.CharactersView"
+             x:DataType="vm:CharactersViewModel">
+    <UserControl.Resources>
+        <!-- A text is saved when its box loses the focus. -->
+        <DataTemplate x:Key="Field" x:DataType="vm:FieldViewModel">
+            <Grid ColumnDefinitions="130,*" Margin="0,0,0,10">
+                <TextBlock Grid.Column="0" Text="{Binding Label}" Margin="0,7,0,0" ToolTip.Tip="{Binding Meaning}" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Placeholder}"
+                             TextWrapping="Wrap" AcceptsReturn="{Binding IsLong}" Classes.long="{Binding IsLong}" />
+                    <Expander Header="{Binding FactsLabel}" IsVisible="{Binding HasFacts}" Classes="facts">
+                        <ItemsControl ItemsSource="{Binding Facts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FactViewModel">
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                                        <SelectableTextBlock Classes="subtle" Text="{Binding Quote}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="subtle" Text="{Binding Source}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="Section" x:DataType="vm:SectionViewModel">
+            <StackPanel Spacing="10" Margin="0,0,0,14">
+                <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding Title.Length}" />
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource Field}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="280,*" ColumnSpacing="12">
+        <Border Grid.Column="0" Classes="listField" Margin="0,44,0,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Classes="toolbarRow">
+                    <TextBox Name="FilterBox" Text="{Binding FilterText}" PlaceholderText="Search (Ctrl+F)">
+                        <TextBox.InnerRightContent>
+                            <Button Classes="clearSearch" Command="{Binding ClearFilterCommand}" ToolTip.Tip="Clear the search"
+                                    IsVisible="{Binding HasFilter}">
+                                <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
+                            </Button>
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                </Border>
+                <!-- Not stretched, so that the actions stand directly below the last character. A long tree scrolls above them. -->
+                <DockPanel VerticalAlignment="Top" Margin="0,8">
+                    <StackPanel DockPanel.Dock="Bottom" Margin="8,0">
+                        <Border Classes="separator" Margin="4,6" />
+                        <Button Name="AddCharacterButton" Classes="row" Command="{Binding AddCommand}" ToolTip.Tip="Make a character yourself">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Data="{StaticResource AddIcon}" />
+                                <TextBlock Text="New" />
+                            </StackPanel>
+                        </Button>
+                        <Button Name="CastingButton" Classes="row" Command="{Binding ShowCastingCommand}"
+                                ToolTip.Tip="Find the characters of the imported books, and let the text model write their profiles">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Data="{StaticResource PeopleIcon}" />
+                                <TextBlock Text="From books" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TreeView Name="CastTree" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedNode}" Background="Transparent"
+                              Padding="8,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <TreeView.Styles>
+                            <Style Selector="TreeView > TreeViewItem" x:DataType="vm:CharacterViewModel">
+                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                            </Style>
+                        </TreeView.Styles>
+                        <TreeView.DataTemplates>
+                            <TreeDataTemplate DataType="vm:CharacterViewModel" ItemsSource="{Binding Personas}">
+                                <Border Classes="node">
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Add a persona" Command="{Binding AddPersonaCommand}" />
+                                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                                            <Separator />
+                                            <MenuItem Header="Collapse all"
+                                                      Command="{Binding $parent[UserControl].((vm:CharactersViewModel)DataContext).CollapseAllCommand, FallbackValue={x:Null}}" />
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
+                                    <DockPanel>
+                                        <PathIcon DockPanel.Dock="Right" Data="{StaticResource SpeakerIcon}" IsVisible="{Binding HasSample}"
+                                                  ToolTip.Tip="Has a voice sample" />
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DockPanel>
+                                </Border>
+                            </TreeDataTemplate>
+                            <DataTemplate DataType="vm:PersonaViewModel">
+                                <Border Classes="node">
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
+                                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                                            <Separator />
+                                            <MenuItem Header="Collapse all"
+                                                      Command="{Binding $parent[UserControl].((vm:CharactersViewModel)DataContext).CollapseAllCommand, FallbackValue={x:Null}}" />
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
+                                    <DockPanel>
+                                        <PathIcon DockPanel.Dock="Right" Data="{StaticResource SpeakerIcon}" IsVisible="{Binding HasSample}"
+                                                  ToolTip.Tip="Has a voice sample" />
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </TreeView.DataTemplates>
+                    </TreeView>
+                </DockPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" RowDefinitions="*,Auto">
+            <Border Grid.Row="0" Classes="listField" Margin="0,44,0,0" IsVisible="{Binding !HasSelection}">
+                <Panel>
+                    <TextBlock Classes="subtle" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWithoutProfile}"
+                               Text="No character selected" />
+
+                    <!-- The inner view has another data context, so the outer panel hides it. -->
+                    <Panel IsVisible="{Binding IsCasting}">
+                        <views:CastingView DataContext="{Binding Casting}" />
+                    </Panel>
+                </Panel>
+            </Border>
+
+            <Panel Grid.Row="0" DataContext="{Binding Selected}">
+                <TabControl Name="ProfileTabs" x:DataType="vm:CharacterViewModel" Classes="pages profile" Padding="0,6,0,0"
+                            IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TabItem Header="Identity">
+                        <ScrollViewer>
+                            <StackPanel Margin="20,16,20,20" Spacing="16">
+                                <StackPanel Classes="setting">
+                                    <TextBlock Classes="header" Text="Name" />
+                                    <TextBox Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" MaxLength="80" />
+                                </StackPanel>
+                                <StackPanel Classes="setting">
+                                    <TextBlock Classes="header" Text="Other names" />
+                                    <TextBox Name="AliasesBox" Classes="long" Text="{Binding Aliases, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"
+                                             AcceptsReturn="True" PlaceholderText="Separate the names with ; or : or | or a new line" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Identity}" ItemTemplate="{StaticResource Section}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Appearance">
+                        <ScrollViewer>
+                            <StackPanel Margin="20,16,20,20" Spacing="8">
+                                <ItemsControl ItemsSource="{Binding Appearance}" ItemTemplate="{StaticResource Section}" />
+                                <StackPanel Classes="setting">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="header" Text="Image prompt" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Classes="toolbar small" ToolTip.Tip="Copy the image prompt"
+                                                Command="{Binding $parent[UserControl].((vm:CharactersViewModel)DataContext).CopyImagePromptCommand, FallbackValue={x:Null}}">
+                                            <PathIcon Data="{StaticResource CopyIcon}" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBox Name="ImagePromptBox" Classes="long" Text="{Binding ImagePrompt, UpdateSourceTrigger=LostFocus}"
+                                             TextWrapping="Wrap" AcceptsReturn="True" PlaceholderText="Fill in the fields above, or write your own prompt" />
+                                    <Button Name="ResetPromptButton" Classes="link" Content="Make it from the fields again"
+                                            IsVisible="{Binding HasOwnImagePrompt}" Command="{Binding ResetImagePromptCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Voice">
+                        <views:VoiceView />
+                    </TabItem>
+                    <TabItem Header="Timeline">
+                        <ScrollViewer Name="TimelineScroll">
+                            <StackPanel Margin="20,16,20,20" Spacing="8">
+                                <ItemsControl ItemsSource="{Binding Development}" ItemTemplate="{StaticResource Section}" />
+                                <views:TimelineView DataContext="{Binding Timeline}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Panel>
+
+            <SelectableTextBlock Grid.Row="1" Classes="error" Text="{Binding Error}" Margin="4,8,0,0"
+                                 IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.SpeechServerView"
+             x:DataType="vm:SpeechServerViewModel">
+    <StackPanel Classes="setting">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+            <ComboBox Name="SpeechProviderBox" Grid.Column="0" ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProviderViewModel">
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Name="SpeechKeyButton" Grid.Column="1" Classes="toolbar" Classes.active="{Binding Key.IsOpen}" IsVisible="{Binding !UsesManager}"
+                    Command="{Binding Key.ToggleCommand}" ToolTip.Tip="Add or change the API key">
+                <PathIcon Data="{StaticResource KeyIcon}" />
+            </Button>
+        </Grid>
+        <views:ApiKeyView DataContext="{Binding Key}" />
+        <CheckBox Name="ManagedBox" Content="Use TTS.ServerManager to manage server uptime" IsChecked="{Binding IsManaged}" IsVisible="{Binding CanBeManaged}"
+                  ToolTip.Tip="This option will let the app start and stop the selected servers via TTS.ServerManager. It will run one server at a time. Use this option if you do not have dedicated local TTS servers and are not using remote TTS providers (like OpenRouter)." />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding UsesManager}">
+            <ComboBox Name="NameBox" Grid.Column="0" ItemsSource="{Binding Names}" Text="{Binding Name}" IsEditable="True"
+                      HorizontalAlignment="Stretch" PlaceholderText="Automatic" />
+            <Button Name="RefreshButton" Grid.Column="1" Classes="toolbar" ToolTip.Tip="Read the list of TTS.ServerManager again"
+                    Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).ListServersCommand, FallbackValue={x:Null}}">
+                <PathIcon Data="{StaticResource RefreshIcon}" />
+            </Button>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasAddress}">
+            <TextBox Name="AddressBox" Grid.Column="0" Text="{Binding Address}" PlaceholderText="http://192.0.2.10:8000" />
+            <Button Name="ConnectButton" Grid.Column="1" Content="Connect" Command="{Binding ListModelsCommand}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding !UsesManager}">
+            <views:ModelBox Name="SpeechModelBox" Grid.Column="0" Models="{Binding Models}" Text="{Binding Model}" />
+            <Button Name="RefreshModelsButton" Grid.Column="1" Classes="toolbar" ToolTip.Tip="Read the models of the provider again"
+                    IsVisible="{Binding !HasAddress}" Command="{Binding ListModelsCommand}">
+                <PathIcon Data="{StaticResource RefreshIcon}" />
+            </Button>
+        </Grid>
+        <TextBlock Classes="subtle" TextWrapping="Wrap" Text="{Binding ProviderHint}"
+                   IsVisible="{Binding ProviderHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="subtle" TextWrapping="Wrap" Text="{Binding Message}"
+                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+</UserControl>

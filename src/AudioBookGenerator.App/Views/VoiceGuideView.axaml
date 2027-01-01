@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AudioBookGenerator.ViewModels.Characters"
+             xmlns:views="using:AudioBookGenerator.App.Views"
+             x:Class="AudioBookGenerator.App.Views.VoiceGuideView"
+             x:DataType="vm:VoiceViewModel">
+    <StackPanel Spacing="8">
+        <Border Classes="popup" Padding="12,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <SelectableTextBlock Name="GuideText" Text="{Binding GuideText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="subtle" Text="The description appears here. Give a gender, an age, and 2 to 4 qualities that a stranger notices first."
+                               TextWrapping="Wrap" IsVisible="{Binding GuideText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    <StackPanel Name="OwnTextHint" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasOwnText}">
+                        <TextBlock Classes="warning" Text="The voice still has your own description." VerticalAlignment="Center" />
+                        <Button Name="UseGuideButton" Classes="link" Content="Use this one" Command="{Binding UseGuideCommand}" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Name="ClearGuideButton" Grid.Column="1" Content="Clear" Command="{Binding Guide.ClearCommand}" VerticalAlignment="Top" />
+            </Grid>
+        </Border>
+        <WrapPanel>
+            <StackPanel Spacing="4" Margin="0,0,12,8">
+                <TextBlock Classes="subtle" Text="Speaker" />
+                <ComboBox Name="VoiceSpeakerBox" ItemsSource="{x:Static vm:VoiceGuideViewModel.Speakers}" SelectedItem="{Binding Guide.Speaker}" Width="130" />
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="0,0,12,8">
+                <TextBlock Classes="subtle" Text="Gender" />
+                <ComboBox Name="VoiceGenderBox" ItemsSource="{x:Static vm:VoiceGuideViewModel.Genders}" SelectedItem="{Binding Guide.Gender}" Width="130" />
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="0,0,12,8">
+                <TextBlock Classes="subtle" Text="Age" />
+                <TextBox Name="VoiceAgeBox" Text="{Binding Guide.Age, UpdateSourceTrigger=LostFocus}" Width="70" MaxLength="3" PlaceholderText="Any" />
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="0,0,12,8">
+                <TextBlock Classes="subtle" Text="Mood" />
+                <ComboBox Name="VoiceMoodBox" ItemsSource="{x:Static vm:VoiceGuideViewModel.Moods}" SelectedItem="{Binding Guide.Mood}" Width="130" />
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="0,0,12,8">
+                <TextBlock Classes="subtle" Text="Accent" />
+                <TextBox Name="VoiceAccentBox" Text="{Binding Guide.Accent, UpdateSourceTrigger=LostFocus}" Width="130" PlaceholderText="Scottish"
+                         MaxLength="{x:Static vm:VoiceGuideViewModel.LongestAccent}" />
+            </StackPanel>
+        </WrapPanel>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
+            <views:RadarChart x:Name="VoiceChart" Grid.Column="0" Width="330" Height="280" VerticalAlignment="Center" Facets="{Binding Guide.Facets}"
+                              ShapeBrush="{DynamicResource AccentTextBrush}" GridBrush="{DynamicResource PopupStrokeBrush}"
+                              TextBrush="{DynamicResource SubtleTextBrush}" AutomationProperties.Name="The voice as a shape" />
+            <ItemsControl Name="FacetSliders" Grid.Column="1" ItemsSource="{Binding Guide.Facets}" VerticalAlignment="Center" MaxWidth="560"
+                          HorizontalAlignment="Stretch">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VoiceFacetViewModel">
+                        <Grid ColumnDefinitions="78,54,*,66" ColumnSpacing="8" Height="34">
+                            <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding Low}" TextAlignment="Right" VerticalAlignment="Center" />
+                            <Slider Grid.Column="2" Minimum="0" Maximum="{x:Static vm:VoiceFacetViewModel.SliderEnd}" TickFrequency="1"
+                                    IsSnapToTickEnabled="True" LargeChange="1" SmallChange="1" Value="{Binding Level}" Margin="0,-10"
+                                    AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Tip}" />
+                            <TextBlock Grid.Column="3" Classes="subtle" Text="{Binding High}" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+        <TextBox Name="VoiceDetailsBox" Text="{Binding Guide.Details, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"
+                 MaxLength="{x:Static vm:VoiceGuideViewModel.LongestDetails}" PlaceholderText="More details, as a sentence. For example: It has a slight lisp." />
+    </StackPanel>
+</UserControl>
