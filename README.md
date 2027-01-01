@@ -36,6 +36,21 @@ These programs are optional and do not come with the app:
 
 `AudioBookGenerator.CLI` cuts a book into chapter files without the app ([The command line](docs/user-guide.md#the-command-line)).
 
+## Requirements
+
+| Tool | Needed for |
+|---|---|
+| [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | The build, the tests and the publish |
+| [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) (`pwsh`) | `build/Check.ps1` and `publish.ps1`. The Windows PowerShell 5.1 of Windows cannot run them |
+| [Git](https://git-scm.com) | `build/Check.ps1`, which reads the list of files from Git |
+| The linker of the OS, as below | `publish.ps1` only, for native AOT |
+
+- **Windows:** Visual Studio 2022 or later, or its Build Tools, with the workload "Desktop development with C++"
+- **Linux:** `clang` and the zlib headers, such as `sudo apt-get install clang zlib1g-dev` on Ubuntu
+- **macOS:** the Xcode Command Line Tools: `xcode-select --install`
+
+NuGet gets all other dependencies during the build.
+
 ## Build and run
 
 ```
@@ -54,7 +69,7 @@ The build uses the platform project of the OS that it runs on. To build for anot
 
 ### Publish
 
-On Windows, this needs Visual Studio with the C++ tools, which have the linker:
+This needs the linker of the OS ([Requirements](#requirements)):
 
 ```
 pwsh ./publish.ps1
