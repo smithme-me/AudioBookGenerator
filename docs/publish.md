@@ -1,16 +1,15 @@
 # Publish
 
-On Windows, use a Visual Studio developer prompt, which has the linker:
+On Windows, this needs Visual Studio with the C++ tools, which have the linker:
 
 ```
-dotnet publish src/AudioBookGenerator.App -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
-dotnet publish src/AudioBookGenerator.Cli -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
+pwsh ./publish.ps1
 ```
 
-The result is in `artifacts/publish/AudioBookGenerator`, with the same layout as the zip file of a release: the two native programs with
-their native libraries, the tools of AiTaskCli and the folder `TTS.ServerManager`. The app needs all of them. Delete the folder first
-for a clean result, because a publish leaves old files there. Use `linux-x64` or `osx-arm64` on those systems: native AOT does not
-build for another OS.
+The script runs `dotnet publish` for the app and for the command line program. The result is in `artifacts/publish/AudioBookGenerator`,
+with the same layout as the zip file of a release: the two native programs with their native libraries, the tools of AiTaskCli and the
+folder `TTS.ServerManager`. The app needs all of them. Delete the folder first for a clean result, because a publish leaves old files
+there. The script publishes for the OS that it runs on: native AOT does not build for another OS.
 
 ## Release
 

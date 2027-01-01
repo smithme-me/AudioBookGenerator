@@ -121,6 +121,7 @@ public sealed class CharacterReadingTests
 
         Assert.Equal(["character", "profile"], Shapes);
         Assert.Contains("The character: Flint, an animal or creature", _model.Questions[0].Text, StringComparison.Ordinal);
+        Assert.Equal([ModelJob.ReadAboutCharacter, ModelJob.WriteProfile], _model.Questions.Select(q => q.Job));
     }
 
     [Fact]

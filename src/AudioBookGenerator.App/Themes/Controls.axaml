@@ -327,11 +327,49 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
+    <!-- A word and 3 dots, which appear one after the other. Without the class, nothing moves. -->
+    <Style Selector="StackPanel.loading > TextBlock:nth-child(2)">
+        <Style.Animations>
+            <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="24%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="25%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector="StackPanel.loading > TextBlock:nth-child(3)">
+        <Style.Animations>
+            <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="49%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="50%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector="StackPanel.loading > TextBlock:nth-child(4)">
+        <Style.Animations>
+            <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="74%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="75%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
     <!-- Tabs down the left side of a dialog. -->
     <Style Selector="TabControl.side > TabItem">
         <Setter Property="Height" Value="NaN" />
         <Setter Property="MinWidth" Value="110" />
         <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+
+    <!-- A part of the tab above it. -->
+    <Style Selector="TabControl.side > TabItem.sub">
+        <Setter Property="Margin" Value="16,0,0,2" />
+        <Setter Property="MinWidth" Value="94" />
     </Style>
 
     <!-- A name in the tree of characters. It has a background, so that a right click works on the whole row. -->

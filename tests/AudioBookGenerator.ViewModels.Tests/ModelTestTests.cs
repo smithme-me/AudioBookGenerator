@@ -62,13 +62,30 @@ public sealed class ModelTestTests : IDisposable
     }
 
     [Fact]
+    public async Task A_prompt_waits_for_its_turn_on_a_shared_graphics_card()
+    {
+        Page.Prompt = "Hi";
+        using (_services.SpeechHost.Reserve())
+        {
+            await Page.SendCommand.ExecuteAsync(null);
+        }
+
+        Assert.Empty(_services.Model.Prompts);
+        Assert.Contains("graphics card", Page.Message, StringComparison.Ordinal);
+
+        await Page.SendCommand.ExecuteAsync(null);
+
+        Assert.Single(_services.Model.Prompts);
+    }
+
+    [Fact]
     public async Task The_answer_has_the_name_of_the_model_that_was_asked()
     {
         var gate = new TaskCompletionSource();
         _services.Model.Gate = gate.Task;
         Page.Prompt = "Hi";
         Task send = Page.SendCommand.ExecuteAsync(null);
-        Assert.Equal("qwen works on the answer.", Page.Message);
+        Assert.Equal((true, null), (Page.SendCommand.IsRunning, Page.Message));
 
         _settings.ModelName = "gemma";
         gate.SetResult();

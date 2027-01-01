@@ -39,6 +39,9 @@ internal sealed class FakeLanguageModel : ILanguageModel
 
     public List<ModelServer> Servers { get; } = [];
 
+    /// <summary>Called for each model that must leave the graphics card.</summary>
+    public Action<string> Unload { get; set; } = _ => { };
+
     /// <summary>What the user sent.</summary>
     public List<string> Prompts { get; } = [];
 
@@ -102,6 +105,12 @@ internal sealed class FakeLanguageModel : ILanguageModel
         Servers.Add(server);
         await Gate.WaitAsync(cancellationToken);
         return Error is null ? $"{server.Model} got: {prompt}" : throw Error;
+    }
+
+    public Task UnloadAsync(string model, CancellationToken cancellationToken)
+    {
+        Unload(model);
+        return Task.CompletedTask;
     }
 
     private static string Facts(ModelQuestion question)

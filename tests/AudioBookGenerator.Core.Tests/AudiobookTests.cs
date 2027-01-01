@@ -26,12 +26,14 @@ public sealed class AudiobookTests
     private readonly FakeLanguageModel _model = new() { Answer = _ => Speakers };
     private readonly FakePrograms _programs = new();
     private readonly FakeServerManager _servers;
+    private readonly SpeechHost _host;
     private readonly List<AudiobookProgress> _reports = [];
     private AudioFormat _format = AudioFormat.Mp3;
 
     public AudiobookTests()
     {
         _servers = new FakeServerManager(_speech);
+        _host = new SpeechHost(_speech, _model, _servers, TimeProvider.System);
         _projects.CreateProject(Project);
         _projects.SaveCharacter(Project, SampleBook.Character("Malin", (CharacterField.VoiceDescription, "A female voice.")));
     }
@@ -40,13 +42,15 @@ public sealed class AudiobookTests
 
     private Task<AudiobookResult> RunAsync(string text) => RunAsync(text, new SpeechServer());
 
-    private Task<AudiobookResult> RunAsync(string text, SpeechServer speech)
+    private Task<AudiobookResult> RunAsync(string text, SpeechServer speech) =>
+        RunAsync(text, new SpeechServers(speech, speech), new ModelServer("ollama", "a", "m"));
+
+    private Task<AudiobookResult> RunAsync(string text, SpeechServers speech, ModelServer server)
     {
         var data = new DataClients(_projects, _audio, new FakeBookReader(), new FakeRecordingReader(), _model, _speech, _servers);
-        var maker = new AudiobookMaker(data, new SpeechHost(_speech, _servers, TimeProvider.System), _programs);
-        var server = new SpeechServers(speech, speech);
+        var maker = new AudiobookMaker(data, _host, _programs);
         ChapterText[] chapters = [new("Chapter 1", text)];
-        var request = new AudiobookRequest(Project, new Book("Stone Lantern"), chapters, new ModelServer("ollama", "a", "m"), server, _format);
+        var request = new AudiobookRequest(Project, new Book("Stone Lantern"), chapters, server, speech, _format);
 
         return maker.RunAsync(request, _reports.Add, TestContext.Current.CancellationToken);
     }
@@ -66,6 +70,29 @@ public sealed class AudiobookTests
         Assert.Contains("Malin", spoken["Who are you?"], StringComparison.Ordinal);
         Assert.Contains("Other man", spoken["Nobody,"], StringComparison.Ordinal);
         Assert.Equal(Malin.Voices.Single().Id, _audio.Takes.Keys.Intersect(Malin.Voices.Select(v => v.Id)).Single());
+    }
+
+    [Fact]
+    public async Task A_text_model_on_the_same_card_takes_turns_with_the_speech_servers()
+    {
+        var speech = new SpeechServers(new SpeechServer(), new SpeechServer()) { TextModel = "m" };
+        ModelServer text = new("ollama", "", "m") { SharesCard = true };
+        _model.Unload = _ => _servers.Commands.Add("unload");
+        _model.Answer = _ =>
+        {
+            _servers.Commands.Add("ask");
+            return Speakers;
+        };
+
+        await RunAsync(Text, speech, text);
+        Assert.Equal(["ask", "unload", "start Voices", "unload", "start Lines"], _servers.Commands);
+        _servers.Commands.Clear();
+
+        await RunAsync(Text, speech, text);
+        Assert.Empty(_servers.Commands);
+
+        await RunAsync(Text + "\n\nThe end.", speech, text);
+        Assert.Equal(["stop Lines", "ask", "unload", "start Lines"], _servers.Commands);
     }
 
     [Fact]
@@ -208,7 +235,9 @@ public sealed class AudiobookTests
         Assert.Equal(["Other man"], result.NewVoices);
         var spoken = _speech.Spoken.ToDictionary(s => s.Text, s => s.Voice);
         Assert.Equal(("Old", "Old", "Young"), (spoken["Chapter 1"], spoken["Malin asked."], spoken["Who are you?"]));
-        Assert.Contains("\"I\" and \"me\" are Malin.", Assert.Single(_model.Questions).Text, StringComparison.Ordinal);
+        ModelQuestion question = Assert.Single(_model.Questions);
+        Assert.Equal(ModelJob.FindSpeakers, question.Job);
+        Assert.Contains("\"I\" and \"me\" are Malin.", question.Text, StringComparison.Ordinal);
     }
 
     [Fact]

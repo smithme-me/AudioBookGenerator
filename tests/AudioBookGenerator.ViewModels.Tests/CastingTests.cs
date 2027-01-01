@@ -1,3 +1,4 @@
+using AudioBookGenerator.Core.Voices;
 using AudioBookGenerator.Data;
 using AudioBookGenerator.Tests;
 using AudioBookGenerator.ViewModels.Casting;
@@ -33,6 +34,35 @@ public sealed class CastingTests : IDisposable
         await _main.StartCommand.ExecuteAsync(null);
         await _main.Characters.ShowCastingCommand.ExecuteAsync(null);
         return _main.Characters.Casting;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_run_stops_the_speech_server_only_when_both_need_one_graphics_card(bool isShared)
+    {
+        _main.Settings.SharesCard = isShared;
+        CastingViewModel page = await OpenAsync();
+        await _services.SpeechHost.EnsureAsync(
+            _main.Settings.SpeechServers, SpeechKind.Clone, () => { }, TestContext.Current.CancellationToken);
+
+        await page.FindCommand.ExecuteAsync(null);
+
+        Assert.Equal(isShared ? ["start Lines", "stop Lines"] : ["start Lines"], _services.Servers.Commands);
+        Assert.Null(page.Run.Error);
+        _services.SpeechHost.Reserve().Dispose();
+    }
+
+    [Fact]
+    public async Task A_run_does_not_take_the_graphics_card_from_a_speech_job()
+    {
+        CastingViewModel page = await OpenAsync();
+        using IDisposable speech = _services.SpeechHost.Reserve();
+
+        await page.FindCommand.ExecuteAsync(null);
+
+        Assert.Empty(_services.Model.Questions);
+        Assert.Contains("graphics card", page.Run.Error, StringComparison.Ordinal);
     }
 
     [Fact]

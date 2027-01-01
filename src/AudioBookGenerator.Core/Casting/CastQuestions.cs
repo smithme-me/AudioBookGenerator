@@ -69,7 +69,7 @@ internal static class CastQuestions
         });
 
         var shape = JsonShape.ObjectWith(new Dictionary<string, JsonShape>(StringComparer.Ordinal) { ["names"] = JsonShape.ListOf(entry) });
-        return new ModelQuestion(NameRules, text.ToString(), "names", shape) { IsQuick = true };
+        return new ModelQuestion(ModelJob.FindCharacters, NameRules, text.ToString(), "names", shape);
     }
 
     /// <param name="pairs">The names.</param>
@@ -86,7 +86,7 @@ internal static class CastQuestions
             AppendCuts(text, second.Samples);
         }
 
-        return new ModelQuestion(PairRules, text.ToString(), "pairs", s_pairsShape) { IsQuick = true };
+        return new ModelQuestion(ModelJob.FindCharacters, PairRules, text.ToString(), "pairs", s_pairsShape);
     }
 
     /// <summary>Only words that were in the question; a character without a usable full name gets the word itself.</summary>

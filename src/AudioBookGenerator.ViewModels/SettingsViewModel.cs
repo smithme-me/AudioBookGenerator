@@ -16,13 +16,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     public const double MaxTransparency = 80;
 
     /// <summary>The place of the speech tab in the dialog.</summary>
-    public const int SpeechTab = 1;
+    public const int SpeechTab = 2;
 
     /// <summary>The place of the audio tab in the dialog.</summary>
-    public const int AudioTab = 2;
+    public const int AudioTab = 3;
 
     /// <summary>The Windows default blue: the first color offered when the user turns the OS accent color off.</summary>
     public const string DefaultAccent = "#0078D4";
+
+    private static readonly Dictionary<ModelJob, ThinkingLevel> s_noChoice = [];
 
     private readonly IAppServices _services;
     private readonly IDialogs _dialogs;
@@ -63,7 +65,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _provider = new ProviderViewModel(_settings.ModelProvider);
         Providers = [_provider];
         Key = new ApiKeyViewModel(() => KeyName, SaveKeyAsync);
-        Test = new ModelTestViewModel(services.Data.Model, () => ModelServer);
+        Thinking = [.. Enum.GetValues<ModelJob>().Select(j => new ThinkingViewModel(j, LevelOf(j), SaveThinking))];
+        Test = new ModelTestViewModel(new SharedCardModel(services.Data.Model, services.SpeechHost), services.SpeechHost, () => ModelServer);
         Audio = new AudioFormatViewModel(_settings.AudioFormat, new AudioConverter(services.Platform.Programs), SaveFormat);
         DesignServer = new SpeechServerViewModel(SpeechKind.Design, _settings.DesignServer, services.Data, SaveServers, ListServers);
         CloneServer = new SpeechServerViewModel(SpeechKind.Clone, _settings.CloneServer, services.Data, SaveServers, ListServers);
@@ -179,7 +182,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    internal ModelServer ModelServer => new(Provider.Id, ModelAddress, ModelName) { KeyName = KeyName };
+    internal ModelServer ModelServer
+    {
+        get
+        {
+            ModelServer server = new(Provider.Id, ModelAddress, ModelName) { KeyName = KeyName, Thinking = _settings.Thinking ?? s_noChoice };
+            return server with { SharesCard = SharesCard && GraphicsCard.CanShare(server, ChosenServers) };
+        }
+    }
 
     private string KeyName => KeyNames.Of(_settings.KeyNames, Provider.Id);
 
@@ -187,7 +197,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string ModelAddress
     {
         get => _settings.ModelAddress;
-        set => Change(_settings with { ModelAddress = value?.Trim() ?? "" }, nameof(ModelAddress));
+        set
+        {
+            Change(_settings with { ModelAddress = value?.Trim() ?? "" }, nameof(ModelAddress));
+            ShowSharing();
+        }
+    }
+
+    /// <summary>Ollama and the speech servers of the app take turns on the graphics card.</summary>
+    public bool SharesCard
+    {
+        get => _settings.SharesCard;
+        set => Change(_settings with { SharesCard = value }, nameof(SharesCard));
+    }
+
+    /// <summary>Only for the Ollama that its own command controls.</summary>
+    public bool CanShareCard => GraphicsCard.HasLocalOllama(Provider.Id, ModelAddress);
+
+    /// <summary>Null when it does not help.</summary>
+    public string? AddressHint
+    {
+        get
+        {
+            return Provider.Id == ModelProvider.Ollama && !CanShareCard
+                ? "If Ollama runs on this computer, leave the address empty. The app can then free the graphics card for the speech servers."
+                : null;
+        }
     }
 
     /// <summary>One of <see cref="Models"/>, or a name that the user typed, also when the server is off.</summary>
@@ -197,6 +232,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         get => _settings.ModelName;
         set => Change(_settings with { ModelName = value?.Trim() ?? _settings.ModelName }, nameof(ModelName));
     }
+
+    /// <summary>A row for each job of the text model.</summary>
+    public IReadOnlyList<ThinkingViewModel> Thinking { get; }
 
     /// <summary>For the provider that shows.</summary>
     public ApiKeyViewModel Key { get; }
@@ -212,7 +250,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The files that the app makes.</summary>
     public AudioFormatViewModel Audio { get; }
 
-    internal SpeechServers SpeechServers => new(DesignServer.Server, CloneServer.Server);
+    internal SpeechServers SpeechServers => ChosenServers with { TextModel = ModelServer.SharesCard ? ModelName : null };
+
+    private SpeechServers ChosenServers => new(DesignServer.Server, CloneServer.Server);
 
     /// <summary>The project that opens at the next start.</summary>
     public string? LastProject
@@ -277,6 +317,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         return true;
     }
 
+    private ThinkingLevel LevelOf(ModelJob job) => _settings.Thinking?.GetValueOrDefault(job) ?? ThinkingLevel.ModelDefault;
+
+    private void SaveThinking() => Save(_settings with { Thinking = Thinking.ToDictionary(t => t.Job, t => t.Level) });
+
+    private void ShowSharing()
+    {
+        OnPropertyChanged(nameof(CanShareCard));
+        OnPropertyChanged(nameof(AddressHint));
+    }
+
     private string NameOfServer => Provider.IsOwnServer ? "The server" : Provider.Id;
 
     private void ChangeProvider(ProviderViewModel provider)
@@ -290,6 +340,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowModels([], model);
         OnPropertyChanged(nameof(Provider));
         OnPropertyChanged(nameof(ModelHint));
+        ShowSharing();
         ListModelsCommand.Execute(null);
     }
 

@@ -3,7 +3,7 @@ using AudioBookGenerator.Data;
 namespace AudioBookGenerator.Core.Voices;
 
 /// <summary>Finds the speech server for each job, and starts it when the user wants that. For the UI thread only.</summary>
-public sealed class SpeechHost(ISpeechModel model, IServerManager manager, TimeProvider time)
+public sealed class SpeechHost(ISpeechModel model, ILanguageModel text, IServerManager manager, TimeProvider time)
 {
     /// <summary>A stop takes about 10 seconds.</summary>
     private static readonly TimeSpan s_longestLeave = TimeSpan.FromSeconds(30);
@@ -24,12 +24,16 @@ public sealed class SpeechHost(ISpeechModel model, IServerManager manager, TimeP
     {
         if (_isReserved)
         {
-            throw Problem("The speech server is busy with another job. Try again after it ends.");
+            throw Problem("The speech server or the graphics card is busy with another job. Try again after it ends.");
         }
 
         _isReserved = true;
         return new Reservation(this);
     }
+
+    /// <summary>For a job of the text model, which needs the host only when both use one graphics card.</summary>
+    /// <exception cref="DataException">Another job uses the server.</exception>
+    public IDisposable? ReserveFor(ModelServer server) => server.SharesCard ? Reserve() : null;
 
     /// <summary>True when the app started a server that can still use the graphics card.</summary>
     public bool IsRunning => _started.Count > 0;
@@ -65,7 +69,7 @@ public sealed class SpeechHost(ISpeechModel model, IServerManager manager, TimeP
 
         SpeechEndpoint endpoint = listed is { IsRunning: true, Model: { } running }
             ? new SpeechEndpoint(listed.Address, running)
-            : await StartAsync(listed.Name, starting, cancellationToken);
+            : await StartAsync(listed.Name, servers.TextModel, starting, cancellationToken);
 
         _known[kind] = (server, endpoint);
         return endpoint;
@@ -138,12 +142,13 @@ public sealed class SpeechHost(ISpeechModel model, IServerManager manager, TimeP
         return isWrong ? throw Problem($"The speech server {name} has the model {listed.Model}, and this needs {model}.") : listed;
     }
 
-    private async Task<SpeechEndpoint> StartAsync(string name, Action starting, CancellationToken cancellationToken)
+    private async Task<SpeechEndpoint> StartAsync(
+        string name, string? textModel, Action starting, CancellationToken cancellationToken)
     {
         starting();
         if (_launch is not { Task.IsCompleted: false } launch || launch.Name != name)
         {
-            launch = (name, LaunchAsync(name));
+            launch = (name, LaunchAsync(name, textModel));
             _launch = launch;
         }
 
@@ -152,12 +157,17 @@ public sealed class SpeechHost(ISpeechModel model, IServerManager manager, TimeP
     }
 
     /// <summary>Never fails: after a cancel nobody waits for it, but it still keeps the list of what the app started.</summary>
-    private async Task<Outcome> LaunchAsync(string name)
+    private async Task<Outcome> LaunchAsync(string name, string? textModel)
     {
         bool isOurs = !_started.Add(name);
         await ShowIconAsync();
         try
         {
+            if (textModel is not null)
+            {
+                await text.UnloadAsync(textModel, CancellationToken.None);
+            }
+
             ServerStart start = await manager.StartAsync(name, CancellationToken.None);
             _started.ExceptWith(start.Stopped);
             if (!start.IsNew && !isOurs)

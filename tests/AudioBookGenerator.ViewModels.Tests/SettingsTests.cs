@@ -192,6 +192,33 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Each_job_has_its_own_level_of_thinking_and_the_model_decides_at_first()
+    {
+        SettingsViewModel settings = Create();
+        Assert.Equal(Enum.GetValues<ModelJob>(), settings.Thinking.Select(t => t.Job));
+        Assert.Equal(settings.Thinking.Count, settings.Thinking.Select(t => t.Title).Distinct().Count());
+        Assert.All(settings.Thinking, t => Assert.Equal((0, Enum.GetValues<ThinkingLevel>().Length), (t.Index, t.Levels.Count)));
+
+        settings.Thinking.Single(t => t.Job == ModelJob.FindSpeakers).Index = 4;
+
+        IReadOnlyDictionary<ModelJob, ThinkingLevel> saved = Create().ModelServer.Thinking;
+        Assert.Equal(settings.ModelServer.Thinking, saved);
+        Assert.Equal((ThinkingLevel.High, ThinkingLevel.ModelDefault), (saved[ModelJob.FindSpeakers], saved[ModelJob.WriteProfile]));
+    }
+
+    [Fact]
+    public void An_unknown_level_of_thinking_is_the_default_of_the_model()
+    {
+        var levels = new Dictionary<ModelJob, ThinkingLevel> { [ModelJob.Test] = (ThinkingLevel)99, [(ModelJob)99] = ThinkingLevel.High };
+        _services.Settings.Save(new AppSettings { Thinking = levels });
+
+        ThinkingViewModel row = Create().Thinking.Single(t => t.Job == ModelJob.Test);
+        row.Index = -1;
+
+        Assert.Equal(0, row.Index);
+    }
+
+    [Fact]
     public async Task Connect_shows_the_models_and_picks_one()
     {
         SettingsViewModel settings = Create();
@@ -202,6 +229,55 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(["gemma", "qwen"], settings.Models);
         Assert.Equal("gemma", settings.ModelName);
         Assert.Equal(("https://192.0.2.10", "gemma"), (_services.Settings.Load().ModelAddress, _services.Settings.Load().ModelName));
+    }
+
+    [Fact]
+    public void A_new_user_has_the_Ollama_of_this_computer_which_shares_the_graphics_card()
+    {
+        SettingsViewModel settings = Create();
+        settings.ModelName = "qwen3:8b";
+
+        Assert.Equal(("", true, true), (settings.ModelAddress, settings.CanShareCard, settings.SharesCard));
+        Assert.Null(settings.AddressHint);
+        Assert.Equal((true, "qwen3:8b"), (settings.ModelServer.SharesCard, settings.SpeechServers.TextModel));
+
+        settings.SharesCard = false;
+
+        Assert.Equal((false, null), (settings.ModelServer.SharesCard, settings.SpeechServers.TextModel));
+        Assert.False(Create().SharesCard);
+    }
+
+    [Fact]
+    public void An_address_turns_the_sharing_off_and_tells_why()
+    {
+        SettingsViewModel settings = Create();
+        settings.ModelName = "qwen3:8b";
+        List<string?> changes = [];
+        settings.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        settings.ModelAddress = "http://localhost:11434";
+
+        Assert.Equal((false, false), (settings.CanShareCard, settings.ModelServer.SharesCard));
+        Assert.Contains("leave the address empty", settings.AddressHint, StringComparison.Ordinal);
+        Assert.Contains(nameof(settings.CanShareCard), changes);
+        Assert.Contains(nameof(settings.AddressHint), changes);
+
+        settings.Provider = new ProviderViewModel("anthropic");
+
+        Assert.Equal((false, null), (settings.CanShareCard, settings.AddressHint));
+    }
+
+    [Theory]
+    [InlineData("glm-5.2:cloud", true)]
+    [InlineData("qwen3:8b", false)]
+    public void Nothing_is_shared_for_a_model_or_servers_that_are_elsewhere(string model, bool isManaged)
+    {
+        SettingsViewModel settings = Create();
+        settings.ModelName = model;
+        settings.DesignServer.IsManaged = isManaged;
+        settings.CloneServer.IsManaged = isManaged;
+
+        Assert.Equal((false, null), (settings.ModelServer.SharesCard, settings.SpeechServers.TextModel));
     }
 
     [Fact]

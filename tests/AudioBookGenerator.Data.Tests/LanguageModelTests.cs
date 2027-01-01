@@ -18,24 +18,26 @@ public sealed class LanguageModelTests
     private readonly FakePrograms _programs = new() { Result = new ProgramResult(0, """{"provider":"ollama","text":"{}","usage":{}}""", "") };
     private readonly LanguageModel _model;
 
-    public LanguageModelTests() => _model = new LanguageModel(new Tool(_programs, LanguageModel.Program));
+    public LanguageModelTests() => _model = Create(TimeProvider.System);
+
+    private LanguageModel Create(TimeProvider time) => new(new Tool(_programs, LanguageModel.Program), new Ollama(_programs, time));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private Task<string> AskAsync(ModelServer server, bool isQuick) =>
-        _model.AskAsync(server, new ModelQuestion("Rules", "Text – “x”", "profile", s_shape) { IsQuick = isQuick }, Token);
+    private Task<string> AskAsync(ModelServer server, ModelJob job) =>
+        _model.AskAsync(server, new ModelQuestion(job, "Rules", "Text – “x”", "profile", s_shape), Token);
 
     [Fact]
     public async Task A_question_goes_out_with_its_schema_and_the_answer_comes_back()
     {
-        string answer = await AskAsync(s_ollama, isQuick: false);
+        string answer = await AskAsync(s_ollama, ModelJob.WriteProfile);
 
         (string program, IReadOnlyList<string> arguments, string input) = Assert.Single(_programs.OwnRuns);
         Assert.Equal("{}", answer);
         Assert.Equal("ait-cli-llm", program);
         Assert.Equal(["request", "--json", "--timeout-seconds", "900"], arguments);
         Assert.StartsWith(
-            """{"provider":"ollama","host":"http://192.0.2.10:11434","model":"qwen","effort":"low","instructions":"Rules",""",
+            """{"provider":"ollama","host":"http://192.0.2.10:11434","model":"qwen","instructions":"Rules",""",
             input,
             StringComparison.Ordinal);
 
@@ -56,26 +58,80 @@ public sealed class LanguageModelTests
         Assert.Equal("Hello <b>", answer);
         Assert.Equal(["request", "--json", "--timeout-seconds", "900"], arguments);
         Assert.Equal(
-            """{"provider":"ollama","host":"http://192.0.2.10:11434","keyName":"a","model":"qwen","effort":"low","prompt":"--help \u0022x\u0022"}""",
+            """{"provider":"ollama","host":"http://192.0.2.10:11434","keyName":"a","model":"qwen","prompt":"--help \u0022x\u0022"}""",
             input);
     }
 
     [Theory]
-    [InlineData("ollama", "none")]
-    [InlineData("openai", "none")]
-    [InlineData("google", "minimal")]
-    [InlineData("anthropic", "low")]
-    public async Task A_quick_question_gets_the_lowest_effort_that_the_provider_has(string provider, string effort)
+    [InlineData("ollama", ThinkingLevel.High, "high")]
+    [InlineData("anthropic", ThinkingLevel.Medium, "medium")]
+    [InlineData("google", ThinkingLevel.Low, "low")]
+    [InlineData("ollama", ThinkingLevel.Minimal, "none")]
+    [InlineData("openai", ThinkingLevel.Minimal, "none")]
+    [InlineData("google", ThinkingLevel.Minimal, "minimal")]
+    [InlineData("anthropic", ThinkingLevel.Minimal, "low")]
+    public async Task The_chosen_level_goes_out_as_one_that_the_provider_has(string provider, ThinkingLevel level, string effort)
     {
-        await AskAsync(s_ollama with { Provider = provider }, isQuick: true);
+        await AskAsync(Thinking(s_ollama with { Provider = provider }, ModelJob.FindSpeakers, level), ModelJob.FindSpeakers);
 
         Assert.Contains($"\"effort\":\"{effort}\"", Assert.Single(_programs.OwnRuns).Input, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ThinkingLevel.ModelDefault)]
+    [InlineData((ThinkingLevel)99)]
+    public async Task Without_a_chosen_level_the_model_decides(ThinkingLevel level)
+    {
+        await AskAsync(Thinking(s_ollama, ModelJob.WriteProfile, level), ModelJob.WriteProfile);
+
+        Assert.DoesNotContain("effort", Assert.Single(_programs.OwnRuns).Input, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Each_job_has_its_own_level()
+    {
+        ModelServer server = Thinking(s_ollama, ModelJob.Test, ThinkingLevel.High);
+
+        await AskAsync(server, ModelJob.WriteProfile);
+        await _model.SendAsync(server, "Hi", Token);
+
+        Assert.DoesNotContain("effort", _programs.OwnRuns.First().Input, StringComparison.Ordinal);
+        Assert.Contains("\"effort\":\"high\"", _programs.OwnRuns.Last().Input, StringComparison.Ordinal);
+    }
+
+    private static ModelServer Thinking(ModelServer server, ModelJob job, ThinkingLevel level) =>
+        server with { Thinking = new Dictionary<ModelJob, ThinkingLevel> { [job] = level } };
+
+    [Fact]
+    public async Task A_model_that_cannot_think_gets_the_question_again_without_thought()
+    {
+        var refused = new ProgramResult(4, "", "error: the provider returned HTTP 400: \"qwen\" does not support thinking");
+        _programs.Answers = _ => _programs.OwnRuns.Count == 1 ? refused : _programs.Result;
+
+        ModelServer server = Thinking(s_ollama, ModelJob.WriteProfile, ThinkingLevel.High);
+        Assert.Equal("{}", await AskAsync(server, ModelJob.WriteProfile));
+
+        string[] inputs = [.. _programs.OwnRuns.Select(r => r.Input)];
+        Assert.Equal(2, inputs.Length);
+        Assert.Equal(inputs[0].Replace("\"effort\":\"high\"", "\"effort\":\"none\"", StringComparison.Ordinal), inputs[1]);
+    }
+
+    [Theory]
+    [InlineData(ThinkingLevel.Minimal, "\"qwen\" does not support thinking")]
+    [InlineData(ThinkingLevel.High, "the model is not there")]
+    public async Task A_refusal_that_less_thought_cannot_help_is_not_asked_again(ThinkingLevel level, string message)
+    {
+        _programs.Result = new ProgramResult(4, "", $"error: {message}");
+
+        await Assert.ThrowsAsync<DataException>(() => AskAsync(Thinking(s_ollama, ModelJob.Test, level), ModelJob.Test));
+
+        Assert.Single(_programs.OwnRuns);
     }
 
     [Fact]
     public async Task A_provider_on_the_internet_gets_no_address()
     {
-        await AskAsync(new ModelServer("anthropic", "not an address", "claude"), isQuick: false);
+        await AskAsync(new ModelServer("anthropic", "not an address", "claude"), ModelJob.WriteProfile);
         _programs.Result = new ProgramResult(0, """{"models":[]}""", "");
         await _model.GetModelsAsync("anthropic", "not an address", keyName: "", Token);
 
@@ -85,6 +141,18 @@ public sealed class LanguageModelTests
 
     [Theory]
     [InlineData("")]
+    [InlineData("  ")]
+    public async Task Without_an_address_the_tool_chooses_the_server(string address)
+    {
+        await AskAsync(s_ollama with { Address = address }, ModelJob.WriteProfile);
+        _programs.Result = new ProgramResult(0, """{"models":[]}""", "");
+        await _model.GetModelsAsync("ollama", address, keyName: "", Token);
+
+        Assert.DoesNotContain("host", _programs.OwnRuns.First().Input, StringComparison.Ordinal);
+        Assert.Equal(["models", "ollama", "--json", "--timeout-seconds", "15"], _programs.OwnRuns.Last().Arguments);
+    }
+
+    [Theory]
     [InlineData("192.0.2.10")]
     [InlineData("--json")]
     [InlineData("file:///c:/secret")]
@@ -108,7 +176,7 @@ public sealed class LanguageModelTests
     {
         _programs.Result = new ProgramResult(0, output, "");
 
-        DataException error = await Assert.ThrowsAsync<DataException>(() => AskAsync(s_ollama, isQuick: false));
+        DataException error = await Assert.ThrowsAsync<DataException>(() => AskAsync(s_ollama, ModelJob.WriteProfile));
 
         Assert.False(error.IsFinal);
     }
@@ -123,7 +191,7 @@ public sealed class LanguageModelTests
     {
         _programs.Result = new ProgramResult(code, "", "warning: x\nerror: " + new string('y', 5000));
 
-        DataException error = await Assert.ThrowsAsync<DataException>(() => AskAsync(s_ollama, isQuick: false));
+        DataException error = await Assert.ThrowsAsync<DataException>(() => AskAsync(s_ollama, ModelJob.WriteProfile));
 
         Assert.Equal(isFinal, error.IsFinal);
         Assert.DoesNotContain("warning", error.Message, StringComparison.Ordinal);
@@ -135,7 +203,7 @@ public sealed class LanguageModelTests
     {
         _programs.Result = new ProgramResult(5, "", "error: no response from the provider: timeout: connect");
 
-        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => AskAsync(s_ollama, isQuick: false));
+        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => AskAsync(s_ollama, ModelJob.WriteProfile));
 
         Assert.Equal("no response from the provider: timeout: connect", error.Message);
     }
@@ -191,7 +259,7 @@ public sealed class LanguageModelTests
         _programs.Result = new ProgramResult(0, """{"models":[],"text":"{}"}""", "");
 
         await _model.GetModelsAsync("google", "", "app1", Token);
-        await AskAsync(new ModelServer("google", "", "gemini") { KeyName = "app1" }, isQuick: false);
+        await AskAsync(new ModelServer("google", "", "gemini") { KeyName = "app1" }, ModelJob.WriteProfile);
 
         Assert.Equal(["models", "google", "--key-name=app1", "--json", "--timeout-seconds", "15"], _programs.OwnRuns.First().Arguments);
         Assert.Contains("\"keyName\":\"app1\"", _programs.OwnRuns.Last().Input, StringComparison.Ordinal);
@@ -202,7 +270,7 @@ public sealed class LanguageModelTests
     {
         _programs.Result = new ProgramResult(0, """{"text":"{}"}""", "");
 
-        await AskAsync(new ModelServer("google", "", "gemini"), isQuick: false);
+        await AskAsync(new ModelServer("google", "", "gemini"), ModelJob.WriteProfile);
 
         Assert.DoesNotContain("keyName", Assert.Single(_programs.OwnRuns).Input, StringComparison.Ordinal);
     }

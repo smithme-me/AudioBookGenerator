@@ -138,7 +138,7 @@ public sealed class TimelineViewTests
         TestWindow.Settle();
 
         TabControl tabs = Assert.IsType<TabControl>(dialog.FindControl<TabControl>("SettingsTabs"));
-        Assert.Equal(["Text model", "Speech", "Audio", "Projects", "Appearance"], tabs.Items.OfType<TabItem>().Select(t => t.Header));
+        Assert.Equal(["Text model", "Thinking", "Speech", "Audio", "Projects", "Appearance"], tabs.Items.OfType<TabItem>().Select(t => t.Header));
         TextBox address = dialog.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ModelAddressBox");
         address.Text = "http://other:1";
 

@@ -17,10 +17,13 @@ internal sealed class FakePrograms : IPrograms
     /// <summary>In place of <see cref="Result"/>, from the arguments of a program of the app.</summary>
     public Func<IReadOnlyList<string>, ProgramResult>? Answers { get; set; }
 
+    /// <summary>In place of <see cref="Result"/>, from the arguments of a program of the user.</summary>
+    public Func<IReadOnlyList<string>, ProgramResult>? UserAnswers { get; set; }
+
     public Task<ProgramResult> RunAsync(string program, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         Runs.Add([program, .. arguments]);
-        return Task.FromResult(Result);
+        return Task.FromResult(UserAnswers?.Invoke(arguments) ?? Result);
     }
 
     public Task<ProgramResult> RunOwnAsync(

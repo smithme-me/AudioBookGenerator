@@ -2,6 +2,7 @@ using System.ComponentModel;
 using AudioBookGenerator.Core.Analysis;
 using AudioBookGenerator.Core.Books;
 using AudioBookGenerator.Core.Casting;
+using AudioBookGenerator.Core.Voices;
 using AudioBookGenerator.Data;
 using AudioBookGenerator.ViewModels.Books;
 using AudioBookGenerator.ViewModels.Interfaces;
@@ -15,6 +16,7 @@ public sealed partial class CastingViewModel : ObservableObject
 {
     private readonly IProjectStore _store;
     private readonly IDialogs _dialogs;
+    private readonly SpeechHost _host;
     private readonly CastFinder _finder;
     private readonly CastEditor _editor;
     private readonly BookAnalysis _analysis;
@@ -40,9 +42,11 @@ public sealed partial class CastingViewModel : ObservableObject
     {
         _store = services.Data.Projects;
         _dialogs = dialogs;
-        _finder = new CastFinder(services.Data.Model, _store, TimeProvider.System);
+        _host = services.SpeechHost;
+        var model = new SharedCardModel(services.Data.Model, _host);
+        _finder = new CastFinder(model, _store, TimeProvider.System);
         _editor = new CastEditor(_store, TimeProvider.System);
-        _analysis = new BookAnalysis(services.Data.Model, _store, TimeProvider.System);
+        _analysis = new BookAnalysis(model, _store, TimeProvider.System);
         Run = run;
         Run.PropertyChanged += OnRunChanged;
         Tree.ChecksChanged += (_, _) => OnChecksChanged();
@@ -243,7 +247,14 @@ public sealed partial class CastingViewModel : ObservableObject
         }
 
         IsChoosingChapters = false;
-        if (await Run.AskModelAsync((server, cancellationToken) => work(project, books, server, cancellationToken)))
+
+        bool isDone = await Run.AskModelAsync(async (server, cancellationToken) =>
+        {
+            using IDisposable? reservation = _host.ReserveFor(server);
+            return await work(project, books, server, cancellationToken);
+        });
+
+        if (isDone)
         {
             ProjectChanged?.Invoke(this, EventArgs.Empty);
             await ShowBooksAsync();

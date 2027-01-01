@@ -19,7 +19,7 @@ internal sealed class FakeServices : IAppServices, IDisposable
         Servers = new FakeServerManager(Speech);
         Data = new DataClients(Projects, Audio, Reader, Recordings, Model, Speech, Servers);
         Platform = new FakePlatform(Programs, Player);
-        SpeechHost = new SpeechHost(Speech, Servers, TimeProvider.System);
+        SpeechHost = new SpeechHost(Speech, Model, Servers, TimeProvider.System);
     }
 
     public FakeProjectStore Projects { get; } = new();

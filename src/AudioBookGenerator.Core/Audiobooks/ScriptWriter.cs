@@ -128,7 +128,7 @@ public sealed class ScriptWriter(ILanguageModel model, IAudioStore store)
         });
 
         var shape = new Dictionary<string, JsonShape>(StringComparer.Ordinal) { ["speakers"] = JsonShape.ListOf(saying) };
-        return new ModelQuestion(Rules, text.ToString(), "speakers", JsonShape.ObjectWith(shape));
+        return new ModelQuestion(ModelJob.FindSpeakers, Rules, text.ToString(), "speakers", JsonShape.ObjectWith(shape));
     }
 
     /// <summary>The role at each position. A few quotes without an answer are read by the narrator.</summary>

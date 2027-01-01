@@ -26,7 +26,8 @@ source, such as `Library`. An exception of a library becomes a `DataException` h
 
 The app sends no request itself. `Tool` runs a console program that comes with the app, through `IPrograms.RunOwnAsync`, and
 turns its exit code into an exception. `LanguageModel` uses `ait-cli-llm`, `SpeechModel` uses `ait-cli-tts`, and `ServerManager`
-uses `TTS.ServerManager.CLI`. The two NuGet packages of the App project bring them. Texts and keys go to the standard input, because
+uses `TTS.ServerManager.CLI`. The two NuGet packages of the App project bring them. `Ollama` runs the command that the user installs, only to
+unload a model; without an address, `ait-cli-llm` and that command choose the same server. Texts and keys go to the standard input, because
 other programs can read the arguments. A `DataException` with `IsFinal` gets no second try (`Questions`).
 
 ## How the app starts
@@ -124,6 +125,10 @@ app, because the lower layers cannot read one without reflection. A narrator who
 Each of the two speech models has its own provider of `ait-cli-tts`, which the user chooses (`SpeechServers`). `SpeechHost` gives the
 endpoint for a job. For a server that TTS Server Manager manages, it also reads the address from the list and starts the server. A
 graphics card has room for one model, so a start stops the other server, and only one job at a time can reserve the host.
+
+The Ollama of this computer needs the same card. `GraphicsCard` decides if the app can control it, and `ModelServer.SharesCard` and
+`SpeechServers.TextModel` carry that choice to a job. `SpeechHost` then unloads the text model before a start, and `SharedCardModel` stops the
+speech servers before a question. Each new job that asks the text model must use `SharedCardModel`, and hold `SpeechHost.ReserveFor`.
 
 ## A result that is late
 

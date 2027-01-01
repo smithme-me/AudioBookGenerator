@@ -21,6 +21,12 @@
                 <PathIcon Data="{StaticResource StopIcon}" />
             </Button>
         </Grid>
+        <StackPanel Name="LoadingText" Orientation="Horizontal" Classes.loading="{Binding SendCommand.IsRunning}" IsVisible="{Binding SendCommand.IsRunning}">
+            <TextBlock Classes="subtle" Text="Loading" />
+            <TextBlock Classes="subtle" Text="." />
+            <TextBlock Classes="subtle" Text="." />
+            <TextBlock Classes="subtle" Text="." />
+        </StackPanel>
         <TextBlock Name="TestMessage" Classes="subtle" TextWrapping="Wrap" Text="{Binding Message}"
                    IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBox Name="AnswerBox" Text="{Binding Answer, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"

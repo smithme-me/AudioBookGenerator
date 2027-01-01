@@ -76,7 +76,7 @@ public sealed class CastFinderTests
 
         Assert.Equal(names, cast.Characters.Select(c => c.Name));
         Assert.Contains("Kell (2 times) and Kellan (1 times)", _model.Questions[^1].Text, StringComparison.Ordinal);
-        Assert.All(_model.Questions, q => Assert.True(q.IsQuick));
+        Assert.All(_model.Questions, q => Assert.Equal(ModelJob.FindCharacters, q.Job));
     }
 
     [Theory]

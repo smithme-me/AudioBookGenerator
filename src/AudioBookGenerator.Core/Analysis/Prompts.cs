@@ -136,14 +136,14 @@ internal static class Prompts
         }
 
         string rules = PersonaRules + VoiceQuestion.Rules + FieldsTitle + Describe(ProfileFields.WrittenOfPersona);
-        return new ModelQuestion(rules, text.ToString(), "personas", s_personasShape);
+        return new ModelQuestion(ModelJob.WriteProfile, rules, text.ToString(), "personas", s_personasShape);
     }
 
     public static ModelQuestion ForPassage(Passage passage, IReadOnlyList<CastMember> known)
     {
         string names = string.Join("; ", known.Select(m => m.Aliases.Count == 0 ? m.Name : $"{m.Name} (also {string.Join(", ", m.Aliases)})"));
         string text = $"Known characters: {(names.Length == 0 ? "none" : names)}\n\nThe passage:\n\n{passage.Content}";
-        return new ModelQuestion(PassageRules + Describe(ProfileFields.FromBook), text, "passage", s_passageShape);
+        return new ModelQuestion(ModelJob.ReadEveryWord, PassageRules + Describe(ProfileFields.FromBook), text, "passage", s_passageShape);
     }
 
     /// <param name="character">The character.</param>
@@ -157,7 +157,8 @@ internal static class Prompts
         string rest = present.Length == 0 ? "not known" : string.Join(", ", present);
         string text = $"The character: {Describe(character)}{also}\nOther characters in the text: {rest}\n\nThe text:\n\n{passage.Content}";
 
-        return new ModelQuestion(CharacterRules + Describe(ProfileFields.FromBook), text, "character", s_characterShape) { IsQuick = true };
+        string rules = CharacterRules + Describe(ProfileFields.FromBook);
+        return new ModelQuestion(ModelJob.ReadAboutCharacter, rules, text, "character", s_characterShape);
     }
 
     /// <param name="member">The character.</param>
@@ -186,7 +187,7 @@ internal static class Prompts
         }
 
         string rules = ProfileRules + VoiceQuestion.Rules + FieldsTitle + Describe(ProfileFields.Written);
-        return new ModelQuestion(rules, text.ToString(), "profile", s_profileShape);
+        return new ModelQuestion(ModelJob.WriteProfile, rules, text.ToString(), "profile", s_profileShape);
     }
 
     private static IEnumerable<string> VoicesBeside(CastMember member, IEnumerable<Character> others) => others

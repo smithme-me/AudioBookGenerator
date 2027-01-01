@@ -1,4 +1,5 @@
 using System.Globalization;
+using AudioBookGenerator.Core.Voices;
 using AudioBookGenerator.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AudioBookGenerator.ViewModels;
 
 /// <summary>A question of the user to the text model of the settings, to see if the model works.</summary>
-public sealed partial class ModelTestViewModel(ILanguageModel model, Func<ModelServer> server) : ObservableObject
+public sealed partial class ModelTestViewModel(ILanguageModel model, SpeechHost host, Func<ModelServer> server) : ObservableObject
 {
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -33,10 +34,11 @@ public sealed partial class ModelTestViewModel(ILanguageModel model, Func<ModelS
             return;
         }
 
-        Message = $"{asked.Model} works on the answer.";
+        Message = null;
         long start = TimeProvider.System.GetTimestamp();
         try
         {
+            using IDisposable? reservation = host.ReserveFor(asked);
             Answer = await model.SendAsync(asked, Prompt?.Trim() ?? "", cancellationToken);
             double seconds = TimeProvider.System.GetElapsedTime(start).TotalSeconds;
             Message = string.Create(CultureInfo.CurrentCulture, $"{asked.Model} answered in {seconds:0.0} seconds.");

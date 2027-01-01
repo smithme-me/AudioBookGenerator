@@ -19,7 +19,7 @@ public sealed class VoiceImportTests
         var speech = new FakeSpeechModel();
         var servers = new FakeServerManager(speech);
         var data = new DataClients(new FakeProjectStore(), _audio, new FakeBookReader(), _recordings, new FakeLanguageModel(), speech, servers);
-        _maker = new VoiceMaker(data, new SpeechHost(speech, servers, TimeProvider.System));
+        _maker = new VoiceMaker(data, new SpeechHost(speech, data.Model, servers, TimeProvider.System));
     }
 
     private static short[] Sound(double seconds, short level) => [.. Enumerable.Repeat(level, (int)(seconds * Rate))];

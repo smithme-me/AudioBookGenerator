@@ -341,7 +341,8 @@ later run speaks only what changed. You can delete them.
 The app sends its questions with `ait-cli-llm` of [AiTaskCli](https://github.com/smithme-me/AiTaskCli), which comes with the app.
 Choose the provider in the settings:
 
-- **ollama** is your own server. Type its address and press **Connect**.
+- **ollama** is your own server. Leave the address empty for the Ollama on this computer, or type the address of another one. Press
+  **Connect**. An empty address also follows the variable `OLLAMA_HOST`, as the command `ollama` does.
 - **anthropic**, **openai**, **openrouter** and **google** need an API key. Press the key button, paste the key and save it. These providers
   can ask money for each request, and a book needs many.
 
@@ -354,6 +355,46 @@ Choose a model from the list, or type its name, for example when the server is o
 keeps the last model of each provider.
 
 **Test the model** sends a prompt of yours to the model, and shows the answer. A provider on the internet can ask money for it.
+
+### How much the model thinks
+
+The tab **Thinking**, below **Text model**, has a level for each job of the text model. The levels are the same for all providers:
+
+| Job | When |
+|---|---|
+| **Find characters** | The button with this name, which lists the names in the books |
+| **Read about a character** | **Add selected** reads the parts about each character |
+| **Read every word** | The option with this name reads the whole text |
+| **Write a profile** | After the app read a book, also for the personas |
+| **Find who speaks** | The first audio of a chapter |
+| **Test the model** | Your own prompt |
+
+- **Model default** is the level at first: the app sends no level, and the model decides.
+- **Minimal** is as little as the provider permits. Ollama then does not think, but **anthropic** has no level below **Low**.
+- **Low**, **Medium** and **High** can give better answers, but take more time, and more money at a provider on the internet.
+
+A book needs many questions of the job **Read about a character**, so its level changes the time the most. A model of Ollama that cannot
+think works with each level, but then the level changes nothing. `ollama show` lists `thinking` for a model that can.
+
+### One graphics card for Ollama and the speech servers
+
+Most graphics cards have no room for a text model beside a speech model. With an empty address, the option **Share the graphics card
+with the speech servers** shows below it, and it is on at first. Ollama and the servers that the app starts with TTS Server Manager then
+take turns:
+
+- Before the app starts a speech server, it unloads the text model with `ollama stop`. Ollama stays on, and loads the model again for
+  the next question.
+- Before the app asks the text model, it stops the speech server that it started. The next speech job then waits 1 to 3 minutes for a
+  new start. A chapter with a saved script needs no question, so the speech server stays on.
+- A job of the text model and a job of the speech model cannot run at the same time.
+
+Turn the option off if your card has room for both, or if `OLLAMA_HOST` is another computer. It has no effect for a cloud model of Ollama,
+such as `glm-5.2:cloud`, or if TTS Server Manager manages none of your speech servers. The app unloads only its own text model, so a model of
+another program stays on the card.
+
+If you used an older version, the address can still be `http://localhost:11434`. Clear it to see the option.
+
+### Questions to the model
 
 Each question has a JSON schema. If the answer does not match it, the tool asks again, 5 times at most.
 
@@ -385,7 +426,8 @@ models above, and on `openrouter` a prompt-driven model such as `qwen/qwen-audio
 the style of its sample has no effect on a prompt-driven model. No model of `kokoro` can do these jobs.
 
 When TTS Server Manager manages a server, the app starts it for a job, and TTS Server Manager first stops its other servers, because
-most graphics cards have room for one model. A start takes 1 to 3 minutes, and the first one also downloads about 5 GB. While the app
+most graphics cards have room for one model. Ollama can also
+[share the card](#one-graphics-card-for-ollama-and-the-speech-servers). A start takes 1 to 3 minutes, and the first one also downloads about 5 GB. While the app
 uses a server, the tray has the icon of TTS Server Manager. At its end, the app stops only what it started.
 
 ## ffmpeg
@@ -408,7 +450,7 @@ tab **Audio** of the settings shows a message while the app does not find it.
 
 ## The settings
 
-The gear at the top right opens the settings: the text model, the speech servers, the type of the audio files, the library
+The gear at the top right opens the settings: the text model and how much it thinks, the speech servers, the type of the audio files, the library
 folder and the look of the app.
 The accent color is the OS color until you turn off "System accent color". The transparency needs transparency
 effects in the OS. The app keeps the choices in `settings.json`:

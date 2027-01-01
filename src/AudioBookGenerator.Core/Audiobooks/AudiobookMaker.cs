@@ -20,7 +20,7 @@ public sealed class AudiobookMaker(DataClients data, SpeechHost host, IPrograms 
     /// <summary>A provider on the internet refuses more.</summary>
     private const int RemoteWorkers = 2;
 
-    private readonly ScriptWriter _writer = new(data.Model, data.Audio);
+    private readonly ScriptWriter _writer = new(new SharedCardModel(data.Model, host), data.Audio);
     private readonly VoiceMaker _voices = new(data, host);
     private readonly VoiceReader _reader = new(data.Speech);
     private readonly AudioConverter _converter = new(programs);

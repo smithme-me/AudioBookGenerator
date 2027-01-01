@@ -33,9 +33,13 @@
                                 </Button>
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding Provider.IsOwnServer}">
-                                <TextBox Name="ModelAddressBox" Grid.Column="0" Text="{Binding ModelAddress}" PlaceholderText="http://localhost:11434" />
+                                <TextBox Name="ModelAddressBox" Grid.Column="0" Text="{Binding ModelAddress}" PlaceholderText="Empty: this computer, or OLLAMA_HOST" />
                                 <Button Name="FindModelsButton" Grid.Column="1" Content="Connect" Command="{Binding FindModelsCommand}" />
                             </Grid>
+                            <CheckBox Name="SharesCardBox" Content="Share the graphics card with the speech servers" IsChecked="{Binding SharesCard}" IsVisible="{Binding CanShareCard}"
+                                      ToolTip.Tip="The app unloads the model of Ollama before it starts a speech server, and stops that server before it asks the model again. This works with the servers of TTS.ServerManager. Turn it off if your graphics card has room for both, or if OLLAMA_HOST is another computer." />
+                            <TextBlock Name="AddressHintText" Classes="subtle" TextWrapping="Wrap" Text="{Binding AddressHint}"
+                                       IsVisible="{Binding AddressHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             <views:ApiKeyView Name="KeyView" DataContext="{Binding Key}" />
                         </StackPanel>
 
@@ -48,6 +52,26 @@
                         </StackPanel>
 
                         <views:ModelTestView Name="TestView" DataContext="{Binding Test}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Thinking" Classes="sub">
+                <ScrollViewer Padding="0,0,12,0" Margin="16,0,0,0">
+                    <StackPanel Spacing="12" Margin="0,8">
+                        <TextBlock Classes="header" Text="How much the text model thinks" />
+                        <ItemsControl Name="ThinkingRows" ItemsSource="{Binding Thinking}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ThinkingViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                                        <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding Levels}" SelectedIndex="{Binding Index}" Width="180"
+                                                  AutomationProperties.Name="{Binding Title}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="subtle" TextWrapping="Wrap"
+                                   Text="More can give better answers, but takes more time. A model that cannot think answers without it." />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

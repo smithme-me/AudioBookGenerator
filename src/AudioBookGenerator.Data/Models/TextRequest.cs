@@ -6,7 +6,7 @@ internal sealed record TextRequest(
     string? Host,
     string? KeyName,
     string Model,
-    string Effort,
+    string? Effort,
     string? Instructions,
     string Prompt,
     TextRequest.Shape? Schema,

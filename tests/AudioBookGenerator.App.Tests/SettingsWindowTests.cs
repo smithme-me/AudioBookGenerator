@@ -202,6 +202,41 @@ public sealed class SettingsWindowTests
     }
 
     [AvaloniaFact]
+    public async Task The_choice_to_share_the_graphics_card_shows_only_without_an_address()
+    {
+        using TestWindow test = await TestWindow.StartAsync();
+        SettingsWindow dialog = Open(test);
+        CheckBox shares = dialog.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "SharesCardBox");
+        TextBlock hint = dialog.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "AddressHintText");
+        Assert.Equal((true, true, false), (shares.IsChecked, shares.IsEffectivelyVisible, hint.IsEffectivelyVisible));
+
+        shares.IsChecked = false;
+        dialog.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ModelAddressBox").Text = "http://localhost:11434";
+        TestWindow.Settle();
+
+        Assert.False(test.Services.Settings.Load().SharesCard);
+        Assert.Equal((false, true), (shares.IsEffectivelyVisible, hint.IsEffectivelyVisible));
+        dialog.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task The_thinking_tab_has_a_choice_for_each_job()
+    {
+        using TestWindow test = await TestWindow.StartAsync();
+        SettingsWindow dialog = OpenTab(test, 1);
+        ItemsControl rows = Assert.IsType<ItemsControl>(dialog.FindControl<ItemsControl>("ThinkingRows"));
+        ComboBox[] boxes = [.. rows.GetVisualDescendants().OfType<ComboBox>()];
+        Assert.Equal(test.Main.Settings.Thinking.Count, boxes.Length);
+        Assert.All(boxes, b => Assert.Equal("Model default", b.SelectedItem));
+
+        boxes[^1].SelectedItem = "High";
+        TestWindow.Settle();
+
+        Assert.Equal([.. Enumerable.Repeat(0, boxes.Length - 1), 4], test.Main.Settings.Thinking.Select(t => t.Index));
+        dialog.Close();
+    }
+
+    [AvaloniaFact]
     public async Task Enter_sends_the_test_prompt_and_the_answer_shows()
     {
         using TestWindow test = await TestWindow.StartAsync();
@@ -217,6 +252,30 @@ public sealed class SettingsWindowTests
 
         Assert.Equal("qwen got: Say hello", view.FindControl<TextBox>("AnswerBox")?.Text);
         Assert.Equal((true, false), (view.FindControl<Button>("SendButton")?.IsVisible, view.FindControl<Button>("StopButton")?.IsVisible));
+        dialog.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Loading_shows_only_until_the_answer_arrives()
+    {
+        using TestWindow test = await TestWindow.StartAsync();
+        test.Main.Settings.ModelName = "qwen";
+        var gate = new TaskCompletionSource();
+        test.Services.Model.Gate = gate.Task;
+        SettingsWindow dialog = Open(test);
+        ModelTestView view = dialog.GetVisualDescendants().OfType<ModelTestView>().Single();
+        StackPanel loading = Assert.IsType<StackPanel>(view.FindControl<StackPanel>("LoadingText"));
+        Assert.False(loading.IsVisible);
+
+        test.Main.Settings.Test.Prompt = "Hi";
+        Task send = test.Main.Settings.Test.SendCommand.ExecuteAsync(null);
+        TestWindow.Settle();
+        Assert.Equal((true, false), (loading.IsEffectivelyVisible, view.FindControl<TextBlock>("TestMessage")?.IsVisible));
+
+        gate.SetResult();
+        await send;
+        TestWindow.Settle();
+        Assert.Equal((false, true), (loading.IsVisible, view.FindControl<TextBlock>("TestMessage")?.IsVisible));
         dialog.Close();
     }
 

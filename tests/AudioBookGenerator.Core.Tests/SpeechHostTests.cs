@@ -20,7 +20,7 @@ public sealed class SpeechHostTests
     public SpeechHostTests()
     {
         _manager = new FakeServerManager(_model);
-        _host = new SpeechHost(_model, _manager, TimeProvider.System);
+        _host = new SpeechHost(_model, new FakeLanguageModel(), _manager, TimeProvider.System);
     }
 
     private Task<SpeechEndpoint> EnsureAsync(SpeechServers servers, SpeechKind kind) =>
@@ -203,7 +203,7 @@ public sealed class SpeechHostTests
     [Fact]
     public async Task The_end_of_the_app_does_not_wait_for_a_stop_that_is_stuck()
     {
-        var host = new SpeechHost(_model, _manager, new FastTime());
+        var host = new SpeechHost(_model, new FakeLanguageModel(), _manager, new FastTime());
         await host.EnsureAsync(s_managed, SpeechKind.Clone, () => _starts++, TestContext.Current.CancellationToken);
         _manager.StopGate = new TaskCompletionSource().Task;
 

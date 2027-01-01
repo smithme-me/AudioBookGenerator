@@ -20,7 +20,7 @@ public sealed class AppServices : IAppServices
         _narratorVoice = narratorVoice;
         Platform = platform;
         Data = DataClients.Create(() => s_settings.Load().Library, AppPaths.SpeechDirectory, platform.Programs);
-        SpeechHost = new SpeechHost(Data.Speech, Data.Servers, TimeProvider.System);
+        SpeechHost = new SpeechHost(Data.Speech, Data.Model, Data.Servers, TimeProvider.System);
     }
 
     /// <summary>The folders for <c>PlatformProvider.Create</c>, so the App project needs no Core type.</summary>

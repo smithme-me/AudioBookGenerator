@@ -21,7 +21,7 @@ These programs are optional and do not come with the app:
 
 | Program | For | Install | Without it |
 |---|---|---|---|
-| [Ollama](https://ollama.com) | A text model on your own computer or server | Yourself | Use a provider on the internet, with an API key ([The text model](docs/user-guide.md#the-text-model)) |
+| [Ollama](https://ollama.com) | A text model on your own computer or server. It can [share the graphics card](docs/user-guide.md#one-graphics-card-for-ollama-and-the-speech-servers) with the speech models | Yourself | Use a provider on the internet, with an API key ([The text model](docs/user-guide.md#the-text-model)) |
 | [vLLM-Omni](https://github.com/vllm-project/vllm-omni) | The speech models on your own computer, with an NVIDIA graphics card, or on your own server | TTS Server Manager installs it on your computer | Use OpenRouter, with an API key ([The speech servers](docs/user-guide.md#the-speech-servers)) |
 | [ffmpeg](https://ffmpeg.org) | MP3, M4A, FLAC and OPUS files, and voice samples from more types of files | Yourself ([ffmpeg](docs/user-guide.md#ffmpeg)) | The app makes WAV files, and imports only WAV files of 16 bits |
 
@@ -54,15 +54,15 @@ The build uses the platform project of the OS that it runs on. To build for anot
 
 ### Publish
 
-On Windows, use a Visual Studio developer prompt, which has the linker:
+On Windows, this needs Visual Studio with the C++ tools, which have the linker:
 
 ```
-dotnet publish src/AudioBookGenerator.App -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
-dotnet publish src/AudioBookGenerator.Cli -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
+pwsh ./publish.ps1
 ```
 
-Both programs go to `artifacts/publish/AudioBookGenerator`; the app needs all files of that folder. Delete the folder first for a clean
-result. Use `linux-x64` or `osx-arm64` on those systems. [docs/publish.md](docs/publish.md) has the details and the release workflow.
+The script publishes the app and the command line program for the OS that it runs on. Both go to
+`artifacts/publish/AudioBookGenerator`; the app needs all files of that folder. Delete the folder first for a clean result.
+[docs/publish.md](docs/publish.md) has the details and the release workflow.
 
 ### Coverage
 

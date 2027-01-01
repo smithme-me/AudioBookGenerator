@@ -319,6 +319,8 @@ public sealed class BookAnalysisTests
         Assert.Null(Malin.Personas[0].Voice);
         Assert.Equal(FakeLanguageModel.VoiceText, Malin.Personas[1].Fields[CharacterField.VoiceDescription]);
         Assert.Contains("[1] Changes: dies", _model.Questions[^1].Text, StringComparison.Ordinal);
+        ModelJob[] jobs = [ModelJob.ReadEveryWord, ModelJob.ReadEveryWord, ModelJob.WriteProfile, ModelJob.WriteProfile];
+        Assert.Equal(jobs, _model.Questions.Select(q => q.Job));
     }
 
     [Fact]

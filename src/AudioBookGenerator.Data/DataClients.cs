@@ -44,7 +44,7 @@ public sealed class DataClients(
             new FileAudioStore(folders, workFolder),
             new BookReader(),
             new RecordingReader(programs, workFolder),
-            new LanguageModel(new Tool(programs, LanguageModel.Program)),
+            new LanguageModel(new Tool(programs, LanguageModel.Program), new Ollama(programs, TimeProvider.System)),
             new SpeechModel(new Tool(programs, SpeechModel.Program), workFolder, TimeProvider.System),
             new ServerManager(new Tool(programs, ServerManager.Program), new Tool(programs, ServerManager.AppProgram)));
     }
