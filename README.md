@@ -265,10 +265,22 @@ dotnet format AudioBookGenerator.slnx --verify-no-changes
 ```
 
 `pwsh build/Check.ps1` runs all of the checks; `-Full` also runs InspectCode, which takes some minutes
-(`dotnet tool restore` installs it). [docs/publish.md](docs/publish.md) has the native AOT publish.
+(`dotnet tool restore` installs it).
 
 The build uses the platform project of the OS that it runs on. To build for another OS, set
 `-p:AppPlatform=Windows|Mac|Linux` (`build/Platform.targets`).
+
+### Publish
+
+On Windows, use a Visual Studio developer prompt, which has the linker:
+
+```
+dotnet publish src/AudioBookGenerator.App -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
+dotnet publish src/AudioBookGenerator.Cli -r win-x64 -c Release -o artifacts/publish/AudioBookGenerator
+```
+
+Both programs go to `artifacts/publish/AudioBookGenerator`; the app needs all files of that folder. Delete the folder first for a clean
+result. Use `linux-x64` or `osx-arm64` on those systems. [docs/publish.md](docs/publish.md) has the details and the release workflow.
 
 ### Coverage
 
