@@ -17,6 +17,14 @@ packages under the MIT license and come with the app:
 
 Keep their files beside the app: without them it cannot read a book for characters or make audio.
 
+These programs are optional and do not come with the app:
+
+| Program | For | Install | Without it |
+|---|---|---|---|
+| [Ollama](https://ollama.com) | A text model on your own computer or server | Yourself | Use a provider on the internet, with an API key ([The text model](docs/user-guide.md#the-text-model)) |
+| [vLLM-Omni](https://github.com/vllm-project/vllm-omni) | The speech models on your own computer, with an NVIDIA graphics card, or on your own server | TTS Server Manager installs it on your computer | Use OpenRouter, with an API key ([The speech servers](docs/user-guide.md#the-speech-servers)) |
+| [ffmpeg](https://ffmpeg.org) | MP3, M4A, FLAC and OPUS files, and voice samples from more types of files | Yourself ([ffmpeg](docs/user-guide.md#ffmpeg)) | The app makes WAV files, and imports only WAV files of 16 bits |
+
 ## Use
 
 [docs/user-guide.md](docs/user-guide.md) shows the way from a book to an audiobook, with pictures, and describes each function:
