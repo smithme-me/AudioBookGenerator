@@ -1,7 +1,7 @@
 namespace AudioBookGenerator.Data;
 
 /// <summary>
-/// The projects, which are folders that the user can open, copy and change (README.md, Files). Each method throws
+/// The projects, which are folders that the user can open, copy and change (docs/user-guide.md). Each method throws
 /// <see cref="DataException"/> when a file cannot be read or written.
 /// </summary>
 public interface IProjectStore
