@@ -9,8 +9,8 @@ internal sealed class ChapterTool(Func<string, DataClients> open, string default
     private const string Usage = """
         Cuts a book (EPUB, PDF, MOBI, ODT, TXT or HTML) into one text file for each chapter.
 
-          bookchapters <file>                       shows the chapters and writes nothing
-          bookchapters <file> --project <name>      writes the chapter files into the project
+          AudioBookGenerator.CLI <file>                       shows the chapters and writes nothing
+          AudioBookGenerator.CLI <file> --project <name>      writes the chapter files into the project
 
           --title <title>      the title of the book; the default is the title in the file
           --library <folder>   the folder with the projects; the default is the library of the app

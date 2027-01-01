@@ -8,7 +8,6 @@
     <!-- Layering: the views see only the projects listed below, so Core and Data are reached through the view models. -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <PublishAot>true</PublishAot>
-    <AssemblyName>AudioBookGenerator</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

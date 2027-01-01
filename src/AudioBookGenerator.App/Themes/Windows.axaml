@@ -15,7 +15,7 @@
     <!-- The content extends into the title bar; WindowTheming draws the background, and Avalonia draws the caption buttons. -->
     <Style Selector="Window.chrome">
         <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
-        <Setter Property="Icon" Value="avares://AudioBookGenerator/Assets/app-icon.ico" />
+        <Setter Property="Icon" Value="avares://AudioBookGenerator.App/Assets/app-icon.ico" />
         <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="48" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource WindowFallbackBrush}" />

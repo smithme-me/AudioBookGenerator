@@ -83,7 +83,7 @@ public sealed class ChapterToolTests : IDisposable
     {
         Assert.Equal(2, await RunAsync(args));
 
-        Assert.Contains("bookchapters <file>", _errors.ToString(), StringComparison.Ordinal);
+        Assert.Contains("AudioBookGenerator.CLI <file>", _errors.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

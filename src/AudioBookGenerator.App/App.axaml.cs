@@ -34,7 +34,7 @@ internal sealed class App : Application
 
     internal static byte[] ReadNarratorVoice()
     {
-        using Stream asset = AssetLoader.Open(new Uri("avares://AudioBookGenerator/Assets/narrator.wav"));
+        using Stream asset = AssetLoader.Open(new Uri("avares://AudioBookGenerator.App/Assets/narrator.wav"));
         using var copy = new MemoryStream();
         asset.CopyTo(copy);
         return copy.ToArray();

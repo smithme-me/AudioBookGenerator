@@ -15,7 +15,7 @@ App ──> ViewModels ──> Core ──> Data ──> Platform <── Platfo
 | `Data` | Everything that comes from outside the app: services, databases, files of the user | A rule of the product, a message box |
 | `Core` | The rules of the product, with no input or output, and the settings | The network, Avalonia |
 | `ViewModels` | The state and the commands of each page and dialog (CommunityToolkit.Mvvm) | A window, a control, a brush |
-| `Cli` | `bookchapters`, the command that makes the chapter files | A rule of its own: it uses `BookImport`, as the app does |
+| `Cli` | `AudioBookGenerator.CLI`, the command that makes the chapter files | A rule of its own: it uses `BookImport`, as the app does |
 | `App` | XAML, styles, the window look, `Dialogs` | A Core or Data type, a decision |
 
 ## Why a Data project

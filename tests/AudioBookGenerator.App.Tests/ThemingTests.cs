@@ -126,5 +126,5 @@ public sealed class ThemingTests
 
     [AvaloniaFact]
     public void The_app_icon_is_in_the_assets() =>
-        Assert.True(AssetLoader.Exists(new Uri("avares://AudioBookGenerator/Assets/app-icon.ico")));
+        Assert.True(AssetLoader.Exists(new Uri("avares://AudioBookGenerator.App/Assets/app-icon.ico")));
 }

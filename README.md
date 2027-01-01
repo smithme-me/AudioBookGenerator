@@ -5,6 +5,18 @@ you can also write a profile yourself. Each profile has a voice description for 
 
 .NET 10, Avalonia, native AOT. Windows, macOS and Linux.
 
+## The programs that the app uses
+
+The app does not talk to a text model or a speech model itself. It starts the programs of two other projects, which are separate
+packages under the MIT license and come with the app:
+
+| Package | For |
+|---|---|
+| [AiTaskCli](https://github.com/smithme-me/AiTaskCli) (`Smithme.AiTaskCli`) | Sends the questions to the text model and the lines to the speech model, and saves the API keys in the key store of the OS ([The text model](#the-text-model)) |
+| [TTS Server Manager](https://github.com/smithme-me/TTS.ServerManager) (`Smithme.TTS.ServerManager`) | Installs, starts and stops the speech servers on your computer ([The speech servers](#the-speech-servers)) |
+
+Keep their files beside the app: without them it cannot read a book for characters or make audio.
+
 ## Use
 
 1. Open the settings at the top right, and choose a text model ([The text model](#the-text-model)).
@@ -181,11 +193,11 @@ The voices need two speech servers ([The speech servers](#the-speech-servers)). 
 
 ### The command line
 
-`bookchapters` makes the same chapter files without the app:
+`AudioBookGenerator.CLI` makes the same chapter files without the app:
 
 ```
-bookchapters "Stone Lantern.epub"                                    shows the chapters and writes nothing
-bookchapters "Stone Lantern.epub" --project "The Lanterns"         writes the files
+AudioBookGenerator.CLI "Stone Lantern.epub"                                    shows the chapters and writes nothing
+AudioBookGenerator.CLI "Stone Lantern.epub" --project "The Lanterns"         writes the files
 ```
 
 `--title` sets the title of the book, and `--library` another library folder. A book that the project has is never replaced.
