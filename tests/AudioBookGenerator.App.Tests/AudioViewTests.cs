@@ -164,7 +164,8 @@ public sealed class AudioViewTests
     {
         using TestWindow test = await TestWindow.OpenWithBookAsync();
         test.FindCharactersOf("Stone Lantern");
-        test.Click(test.Find<Button>(b => b.Name == "FindButton"), new Point(10, 10));
+        test.PressFind();
+        await test.WaitForFindAsync();
         test.OpenTab("Audio");
 
         ClickLineOfMalin(test);

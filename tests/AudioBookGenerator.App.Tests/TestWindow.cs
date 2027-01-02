@@ -125,6 +125,15 @@ internal sealed class TestWindow : IDisposable
     /// <summary>From the Books page to the characters of this book.</summary>
     public void FindCharactersOf(string book) => Choose(Tile(book), "Find characters");
 
+    public void PressFind() => Click(Find<Button>(b => b.Name == "FindButton"), new Point(10, 10));
+
+    /// <summary>The search for names is on another thread, so <see cref="Settle"/> alone can return before its end.</summary>
+    public async Task WaitForFindAsync()
+    {
+        await Assert.IsAssignableFrom<Task>(Main.Characters.Casting.FindCommand.ExecutionTask);
+        Settle();
+    }
+
     /// <summary>A popup can be a window of its own.</summary>
     public static void ClickInPopup(Control target)
     {

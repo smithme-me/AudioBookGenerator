@@ -277,9 +277,10 @@ public sealed class BooksViewTests
         test.FindCharactersOf("Stone Lantern");
         Assert.All(s_boxes, b => Assert.True(Box(test, b).IsChecked));
 
-        test.Click(test.Find<Button>(b => b.Name == "FindButton"), new Point(10, 10));
+        test.PressFind();
         Assert.True(test.Find<ProgressBar>(b => b.Name == "RunBar").IsEffectivelyVisible);
         test.Click(test.Find<Button>(b => b.Name == "StopButton"), new Point(10, 10));
+        await test.WaitForFindAsync();
 
         Assert.StartsWith("Stopped.", test.Find<SelectableTextBlock>(t => t.Name == "StatusText").Text, StringComparison.Ordinal);
         Assert.True(test.Main.Run.IsIdle);

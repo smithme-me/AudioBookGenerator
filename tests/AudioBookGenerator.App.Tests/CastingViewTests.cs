@@ -17,7 +17,8 @@ public sealed class CastingViewTests
     {
         TestWindow test = await TestWindow.OpenWithBookAsync();
         test.FindCharactersOf("Stone Lantern");
-        Press(test, "FindButton");
+        test.PressFind();
+        await test.WaitForFindAsync();
         return test;
     }
 
