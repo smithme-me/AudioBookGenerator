@@ -122,7 +122,7 @@ foreach ($solution in $solutions) {
     }
 
     $target = $usesTestingPlatform ? @('--solution', $solution) : @($solution)
-    $test = dotnet test @target --no-build 2>&1
+    $test = dotnet test @target --no-build --no-ansi --progress off 2>&1
 
     if ($LASTEXITCODE) {
         Add-Failure "dotnet test $solution failed:" ($test | Select-String -Pattern '^\s*failed |Assert\.|Expected|Actual|found:|^\s+(src|tests|docs)[\\/]|: error |zero tests' | Select-Object -ExpandProperty Line)
