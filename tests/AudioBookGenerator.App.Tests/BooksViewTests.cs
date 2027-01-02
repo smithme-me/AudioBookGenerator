@@ -45,10 +45,15 @@ public sealed class BooksViewTests
         return test;
     }
 
-    /// <summary>Waits for the end of the slide, because a button that moves gets no click.</summary>
     private static async Task ClickBookAsync(TestWindow test, string title)
     {
         PressBook(test, title);
+        await WaitForSlideAsync(test);
+    }
+
+    /// <summary>A button that moves gets no click. An open drawer also slides again when its page comes back.</summary>
+    private static async Task WaitForSlideAsync(TestWindow test)
+    {
         SplitView drawer = Drawer(test);
         Panel pane = drawer.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "PART_PaneRoot");
         double width = drawer.IsPaneOpen ? drawer.OpenPaneLength : 0;
@@ -143,6 +148,7 @@ public sealed class BooksViewTests
         Assert.False(Box(test, "Sailors' Lantern").IsChecked);
 
         test.OpenTab("Books");
+        await WaitForSlideAsync(test);
         test.Click(test.Find<Button>(b => b.Name == "DeleteBookButton"), new Point(10, 10));
         Assert.Equal("Sailors' Lantern", Assert.Single(test.Main.Books.Tree.Books).Title);
         Assert.False(Drawer(test).IsPaneOpen);
