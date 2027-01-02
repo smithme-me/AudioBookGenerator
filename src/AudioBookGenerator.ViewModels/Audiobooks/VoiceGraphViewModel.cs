@@ -40,12 +40,9 @@ public sealed partial class VoiceGraphViewModel : ObservableObject
     public SpeakerFilterViewModel Filter { get; }
 
     /// <summary>How many lines show.</summary>
-    public int LaneCount => Filter.Shown.Count;
+    public int LaneCount => Filter.GetShown().Count;
 
-    public string AddLabel => ShownInBooks.Count == 1 ? "Add character" : "Add characters";
-
-    /// <summary>The characters whose lines show, with their names in the lists of the books.</summary>
-    internal IReadOnlyList<string> ShownInBooks => [.. Filter.Shown.Select(l => _all[l.Number].InBooks?.Cast.Name).OfType<string>()];
+    public string AddLabel => GetShownInBooks().Count == 1 ? "Add character" : "Add characters";
 
     /// <summary>The characters that the books name, also those without a profile.</summary>
     internal IReadOnlyList<NamedCharacter> Named { get; set; } = [];
@@ -84,6 +81,10 @@ public sealed partial class VoiceGraphViewModel : ObservableObject
 
     public void CloseCard() => Card = null;
 
+    /// <summary>The characters whose lines show, with their names in the lists of the books.</summary>
+    internal IReadOnlyList<string> GetShownInBooks() =>
+        [.. Filter.GetShown().Select(l => _all[l.Number].InBooks?.Cast.Name).OfType<string>()];
+
     /// <summary>For another project: the filter starts again, and the books are open.</summary>
     internal void Forget()
     {
@@ -97,7 +98,7 @@ public sealed partial class VoiceGraphViewModel : ObservableObject
     {
         MakeRows();
         ToldChapter[] chapters = [.. _tree.Chapters.Select(c => new ToldChapter(c.Reference, c.SearchText, c.Teller))];
-        _all = VoiceLanes.Of(_cast.Characters, chapters, Named);
+        _all = VoiceLanes.Of(_cast.GetCharacters(), chapters, Named);
         Filter.Show([.. _all.Select(LaneOf)]);
         ShowGraph();
         _start = Rows.OfType<ChapterRowViewModel>().FirstOrDefault(r => r.Chapter.IsChecked);
@@ -145,7 +146,7 @@ public sealed partial class VoiceGraphViewModel : ObservableObject
 
     private void ShowTracks()
     {
-        IReadOnlyList<LaneViewModel> lanes = Filter.Shown;
+        IReadOnlyList<LaneViewModel> lanes = Filter.GetShown();
         string[] names = [.. lanes.Select(l => l.Name)];
         GraphPlace[] places = [.. Rows.Select(PlaceOf)];
         IReadOnlySet<int>[] found = [.. lanes.Select(l => RowsOf(_all[l.Number]))];

@@ -177,7 +177,7 @@ public sealed partial class AudioViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanMakeAudio))]
     private async Task MakeAudioAsync()
     {
-        IReadOnlyList<BookChapters> books = Tree.Checked;
+        IReadOnlyList<BookChapters> books = Tree.GetChecked();
         if (Narration.Project is not { } project || books.Count == 0)
         {
             Run.Fail("Select one or more chapters first.");
@@ -224,11 +224,11 @@ public sealed partial class AudioViewModel : ObservableObject
         }
     }
 
-    private bool CanAddCharacters() => Graph.ShownInBooks.Count > 0;
+    private bool CanAddCharacters() => Graph.GetShownInBooks().Count > 0;
 
     /// <summary>As the button of the card, for all characters whose lines show.</summary>
     [RelayCommand(CanExecute = nameof(CanAddCharacters))]
-    private void AddCharacters() => CastingWanted?.Invoke(this, Graph.ShownInBooks);
+    private void AddCharacters() => CastingWanted?.Invoke(this, Graph.GetShownInBooks());
 
     [RelayCommand]
     private void PlayAudio(ChapterViewModel chapter)

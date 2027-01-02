@@ -10,7 +10,7 @@ public sealed class SpeakerFilterTests
 
     public SpeakerFilterTests() => _filter = new SpeakerFilterViewModel(() => _changes++);
 
-    private string Shown => string.Join(" ", _filter.Shown.Select(l => l.Name));
+    private string Shown => string.Join(" ", _filter.GetShown().Select(l => l.Name));
 
     private static LaneViewModel Voiced(string name, int number) => new(number, name, HasVoice: true, IsInUse: true, Uses: null, Level: 0, "");
 
@@ -27,8 +27,8 @@ public sealed class SpeakerFilterTests
 
         _filter.Show([Voiced("Malin", 1), Voiceless("Profile", uses: null, level: 0), .. many]);
 
-        Assert.Equal(14, _filter.Shown.Count);
-        Assert.Equal("Person 12", _filter.Shown[^1].Name);
+        Assert.Equal(14, _filter.GetShown().Count);
+        Assert.Equal("Person 12", _filter.GetShown()[^1].Name);
         Assert.Equal("Side (988 times) or higher", _filter.RangeLabel);
         Assert.Equal("14 of 202 speakers", _filter.Label);
         Assert.Equal([new SpeakerZone(2, 0, 187), new SpeakerZone(3, 188, 199)], _filter.Zones);

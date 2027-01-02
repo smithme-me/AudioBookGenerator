@@ -98,7 +98,7 @@ public sealed partial class CastingViewModel : ObservableObject
 
     private bool CanUseBook() => !Tree.IsEmpty && Run.IsIdle;
 
-    private bool CanWrite() => CanUseBook() && Cast.Checked.Count > 0;
+    private bool CanWrite() => CanUseBook() && Cast.GetChecked().Count > 0;
 
     /// <summary>Lists the characters that the checked books name, also in the chapters that are not checked.</summary>
     [RelayCommand(CanExecute = nameof(CanUseBook))]
@@ -125,7 +125,7 @@ public sealed partial class CastingViewModel : ObservableObject
         const string Message = "This makes the list of characters of each checked book again, and takes a few minutes for each book. "
             + "It replaces your merged and separated names. The profiles stay.";
 
-        if (Tree.Checked.Count == 0 || await _dialogs.ConfirmAsync("Find characters again", Message, "Find again"))
+        if (Tree.GetChecked().Count == 0 || await _dialogs.ConfirmAsync("Find characters again", Message, "Find again"))
         {
             await RunAsync(async (project, books, server, cancellationToken) =>
             {
@@ -215,7 +215,7 @@ public sealed partial class CastingViewModel : ObservableObject
 
     /// <summary>Reads the parts of the checked chapters that are about the checked characters.</summary>
     [RelayCommand(CanExecute = nameof(CanWrite))]
-    private Task WriteAsync() => AnalyzeAsync(Cast.Checked);
+    private Task WriteAsync() => AnalyzeAsync(Cast.GetChecked());
 
     /// <summary>One profile, with no regard to the check marks of the characters.</summary>
     [RelayCommand(CanExecute = nameof(CanUseBook))]
@@ -238,7 +238,7 @@ public sealed partial class CastingViewModel : ObservableObject
 
     private async Task RunAsync(Func<string, IReadOnlyList<BookChapters>, ModelServer, CancellationToken, Task<string>> work)
     {
-        IReadOnlyList<BookChapters> books = Tree.Checked;
+        IReadOnlyList<BookChapters> books = Tree.GetChecked();
         if (_project is not { } project || books.Count == 0)
         {
             Run.Fail("Check one or more chapters first.");
@@ -305,7 +305,7 @@ public sealed partial class CastingViewModel : ObservableObject
     /// <summary>The list has the characters of the books with a checked chapter.</summary>
     private void OnChecksChanged()
     {
-        string[] titles = [.. Tree.Checked.Select(b => b.Book.Title)];
+        string[] titles = [.. Tree.GetChecked().Select(b => b.Book.Title)];
         if (_shown is not null && titles.SequenceEqual(_shown))
         {
             return;

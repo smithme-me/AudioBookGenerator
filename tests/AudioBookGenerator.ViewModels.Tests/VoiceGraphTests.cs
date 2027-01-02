@@ -60,7 +60,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
     public void The_chapters_are_in_the_order_of_the_story_below_their_books()
     {
         Assert.Equal(["Book 1", "One", "Two", "Three", "Book 2", "Four", "Five"], Graph.Rows.Select(r => r.Title));
-        Assert.Equal([("Narrator", true), ("Malin", true), ("Joel", false)], Graph.Filter.Shown.Select(l => (l.Name, l.HasVoice)));
+        Assert.Equal([("Narrator", true), ("Malin", true), ("Joel", false)], Graph.Filter.GetShown().Select(l => (l.Name, l.HasVoice)));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
         Tell("Narrator");
         Assert.False(LaneOf("Joel").IsInUse);
 
-        LaneViewModel LaneOf(string name) => Graph.Filter.Shown.Single(l => l.Name == name);
+        LaneViewModel LaneOf(string name) => Graph.Filter.GetShown().Single(l => l.Name == name);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
 
         await joel.Voice.MakeCommand.ExecuteAsync(null);
 
-        Assert.Contains(Graph.Filter.Shown, l => l is { Name: "Joel", HasVoice: true });
+        Assert.Contains(Graph.Filter.GetShown(), l => l is { Name: "Joel", HasVoice: true });
         Assert.Equal(before, Graph.Rows);
         Assert.Equal([0, 1, 2], Track("One").Lanes.Select(l => l.Number));
     }
@@ -259,7 +259,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
 
         Show("Narrator", isShown: false);
 
-        Assert.Equal(["Malin", "Joel"], Graph.Filter.Shown.Select(l => l.Name));
+        Assert.Equal(["Malin", "Joel"], Graph.Filter.GetShown().Select(l => l.Name));
         Assert.Equal([1, 2], Track("One").Lanes.Select(l => l.Number));
         Assert.Equal("2 of 3 speakers", Graph.Filter.Label);
 
@@ -293,13 +293,13 @@ public sealed class VoiceGraphTests : IAsyncLifetime
         _main.Page = 0;
         _main.Page = 2;
         await _main.RefreshCommand.ExecuteAsync(null);
-        Assert.Equal(["Narrator", "Joel"], Graph.Filter.Shown.Select(l => l.Name));
+        Assert.Equal(["Narrator", "Joel"], Graph.Filter.GetShown().Select(l => l.Name));
 
         _services.Projects.CreateProject("Empty");
         await _main.RefreshCommand.ExecuteAsync(null);
         _main.SelectedProject = "Empty";
         _main.SelectedProject = Project;
-        Assert.Equal(["Narrator", "Malin", "Joel"], Graph.Filter.Shown.Select(l => l.Name));
+        Assert.Equal(["Narrator", "Malin", "Joel"], Graph.Filter.GetShown().Select(l => l.Name));
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
         _main.SelectedProject = "Empty";
 
         Assert.Empty(Graph.Rows);
-        Assert.Equal(["Narrator"], Graph.Filter.Shown.Select(l => l.Name));
+        Assert.Equal(["Narrator"], Graph.Filter.GetShown().Select(l => l.Name));
     }
 
     /// <summary>A third book that names Kell 2 times, and Joel and Bea once, with its list of characters.</summary>
@@ -330,7 +330,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
 
     private SpeakerCardViewModel Open(string speaker)
     {
-        Graph.OpenCard(Graph.Filter.Shown.Single(l => l.Name == speaker));
+        Graph.OpenCard(Graph.Filter.GetShown().Single(l => l.Name == speaker));
         return Assert.IsType<SpeakerCardViewModel>(Graph.Card);
     }
 
@@ -339,7 +339,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
     {
         await FindAsync();
 
-        Assert.Equal(["Narrator", "Malin", "Kell", "Joel", "Bea"], Graph.Filter.Shown.Select(l => l.Name).OrderBy(n => n == "Bea"));
+        Assert.Equal(["Narrator", "Malin", "Kell", "Joel", "Bea"], Graph.Filter.GetShown().Select(l => l.Name).OrderBy(n => n == "Bea"));
         Assert.Equal(5, Graph.LaneCount);
         LaneMark kell = Track("Six").Marks[Track("Six").Lanes.ToList().FindIndex(l => l.Name == "Kell")];
         Assert.True(kell.IsHere);
@@ -432,7 +432,7 @@ public sealed class VoiceGraphTests : IAsyncLifetime
         _main.Page = 2;
 
         Assert.Contains("could not be read", _main.Run.Error, StringComparison.Ordinal);
-        Assert.Equal(["Narrator", "Malin", "Joel"], Graph.Filter.Shown.Select(l => l.Name));
+        Assert.Equal(["Narrator", "Malin", "Joel"], Graph.Filter.GetShown().Select(l => l.Name));
     }
 
     [Fact]

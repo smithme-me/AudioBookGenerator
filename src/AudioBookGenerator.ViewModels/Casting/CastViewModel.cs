@@ -30,7 +30,7 @@ public sealed partial class CastViewModel : ObservableObject
     /// <summary>For all characters. Null when only some of them are checked. The next click then checks all of them.</summary>
     public bool? IsChecked
     {
-        get => Checks.Of(Checked.Count, Rows.Count);
+        get => Checks.Of(GetChecked().Count, Rows.Count);
         set
         {
             bool isChecked = IsChecked is null || value == true;
@@ -38,9 +38,9 @@ public sealed partial class CastViewModel : ObservableObject
         }
     }
 
-    public string Label => $"{Checked.Count} of {(Rows.Count == 1 ? "1 character" : $"{Rows.Count} characters")}";
+    public string Label => $"{GetChecked().Count} of {(Rows.Count == 1 ? "1 character" : $"{Rows.Count} characters")}";
 
-    internal IReadOnlyList<CastName> Checked => [.. Rows.Where(r => r.IsChecked).Select(r => r.Character)];
+    internal IReadOnlyList<CastName> GetChecked() => [.. Rows.Where(r => r.IsChecked).Select(r => r.Character)];
 
     /// <summary>
     /// Checks the most used characters that have no profile yet. A character that was in the list keeps its check, until it gets

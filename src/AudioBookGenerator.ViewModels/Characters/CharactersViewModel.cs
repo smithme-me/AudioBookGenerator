@@ -78,8 +78,6 @@ public sealed partial class CharactersViewModel : ObservableObject, ICastPage
 
     public bool IsEmpty => _all.Length == 0;
 
-    IReadOnlyList<Character> ICastPage.Characters => [.. _all.Select(c => c.Character)];
-
     partial void OnSelectedChanged(CharacterViewModel? value)
     {
         if (value is not null)
@@ -182,6 +180,8 @@ public sealed partial class CharactersViewModel : ObservableObject, ICastPage
             VoicesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    IReadOnlyList<Character> ICastPage.GetCharacters() => [.. _all.Select(c => c.Character)];
 
     void ICastPage.Select(ICastNode node) => Select(node);
 

@@ -6,7 +6,7 @@ namespace AudioBookGenerator.ViewModels.Characters;
 internal interface ICastPage
 {
     /// <summary>All characters of the project, as they are now.</summary>
-    IReadOnlyList<Character> Characters { get; }
+    IReadOnlyList<Character> GetCharacters();
 
     /// <summary>Selects a node of the tree, and shows its profile.</summary>
     void Select(ICastNode node);
