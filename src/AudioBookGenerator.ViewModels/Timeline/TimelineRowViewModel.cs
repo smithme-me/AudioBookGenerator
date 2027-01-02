@@ -17,6 +17,7 @@ public sealed partial class TimelineRowViewModel : ObservableObject
         Number = number;
         Title = title;
         Personas = personas;
+        Marks = [.. personas.Where(p => p.IsOn)];
         Pins = pins;
         foreach (PinViewModel pin in pins)
         {
@@ -48,7 +49,7 @@ public sealed partial class TimelineRowViewModel : ObservableObject
     public IReadOnlyList<PersonaMarkViewModel> Personas { get; }
 
     /// <summary>The personas that are in the chapter.</summary>
-    public IReadOnlyList<PersonaMarkViewModel> Marks => [.. Personas.Where(p => p.IsOn)];
+    public IReadOnlyList<PersonaMarkViewModel> Marks { get; }
 
     public IReadOnlyList<PinViewModel> Pins { get; }
 

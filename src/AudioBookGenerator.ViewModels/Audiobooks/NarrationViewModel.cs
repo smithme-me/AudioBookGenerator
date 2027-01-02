@@ -35,8 +35,10 @@ public sealed partial class NarrationViewModel : ObservableObject
     /// <summary>False when no chapter is checked.</summary>
     public bool CanChoose { get; private set; }
 
-    public IReadOnlyList<NarratorChoiceViewModel> Choices =>
-        [.. _all.Where(c => c.Title.Contains(FilterText.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+    public IReadOnlyList<NarratorChoiceViewModel> Choices { get; private set; } = [];
+
+    partial void OnFilterTextChanged(string value) =>
+        Choices = [.. _all.Where(c => c.Title.Contains(value.Trim(), StringComparison.CurrentCultureIgnoreCase))];
 
     /// <summary>Shows the narrator at each chapter. The Characters page can change a name or a persona.</summary>
     internal void Show() => Try(project =>
@@ -68,6 +70,7 @@ public sealed partial class NarrationViewModel : ObservableObject
 
         _all = [nobody, .. characters.SelectMany(ChoicesOf).OrderBy(c => !c.HasVoice)];
         FilterText = "";
+        Choices = _all;
         OnPropertyChanged(nameof(CanChoose));
         OnPropertyChanged(nameof(Question));
         OnPropertyChanged(nameof(Choices));

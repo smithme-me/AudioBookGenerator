@@ -38,13 +38,6 @@ public sealed class BookTreeViewModel : ObservableObject
 
     internal IEnumerable<ChapterViewModel> Chapters => Books.SelectMany(b => b.Chapters);
 
-    /// <summary>The books that have a checked chapter, with only these chapters.</summary>
-    internal IReadOnlyList<BookChapters> Checked =>
-    [
-        .. Books.Select(b => new BookChapters(b.Book, [.. b.Chapters.Where(c => c.IsChecked).Select(c => c.Chapter.Text)]))
-            .Where(b => b.Chapters.Count > 0),
-    ];
-
     private int CheckedCount => Chapters.Count(c => c.IsChecked);
 
     internal static async Task<IReadOnlyList<BookChapters>> ReadAsync(IProjectStore store, string? project)
@@ -62,6 +55,13 @@ public sealed class BookTreeViewModel : ObservableObject
 
         return books;
     }
+
+    /// <summary>The books that have a checked chapter, with only these chapters.</summary>
+    internal IReadOnlyList<BookChapters> GetChecked() =>
+    [
+        .. Books.Select(b => new BookChapters(b.Book, [.. b.Chapters.Where(c => c.IsChecked).Select(c => c.Chapter.Text)]))
+            .Where(b => b.Chapters.Count > 0),
+    ];
 
     /// <summary>A book stays open or closed. A new one is open when it is alone, or when only a part of it is checked.</summary>
     internal void Show(IReadOnlyList<BookViewModel> books)

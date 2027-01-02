@@ -154,7 +154,7 @@ public sealed partial class TimelineViewModel : ObservableObject
 
     private IReadOnlyList<TimelineGroupViewModel> Build()
     {
-        IReadOnlyList<Character> all = _tools.Page.Characters;
+        IReadOnlyList<Character> all = _tools.Page.GetCharacters();
         string[] others = [.. all.Where(c => c.Id != Character.Id).Select(c => c.Name).Distinct()];
         return
         [

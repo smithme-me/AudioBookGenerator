@@ -92,8 +92,6 @@ public sealed partial class SpeakerFilterViewModel : ObservableObject
     /// <summary>What the parts of the slider mean, from the left.</summary>
     public IReadOnlyList<SpeakerZone> Zones { get; private set; } = [];
 
-    internal IReadOnlyList<LaneViewModel> Shown => [.. _all.Where(s => s.IsShown).Select(s => s.Lane)];
-
     partial void OnSearchTextChanged(string value) => ShowGroups();
 
     [RelayCommand]
@@ -112,6 +110,8 @@ public sealed partial class SpeakerFilterViewModel : ObservableObject
     /// <summary>Only the characters of this level.</summary>
     [RelayCommand]
     private void ShowZone(SpeakerZone zone) => SetRange(zone.First, zone.Last);
+
+    internal IReadOnlyList<LaneViewModel> GetShown() => [.. _all.Where(s => s.IsShown).Select(s => s.Lane)];
 
     internal void Forget()
     {

@@ -350,7 +350,7 @@ public sealed partial class VoiceViewModel : ObservableObject
     internal void ShowOthers()
     {
         Others = IsFromOther
-            ? [.. Takes.Others(_owner.Character, _owner.PersonaName, _page.Characters).Select(o => OtherOf(o.Owner, o.Take))]
+            ? [.. Takes.Others(_owner.Character, _owner.PersonaName, _page.GetCharacters()).Select(o => OtherOf(o.Owner, o.Take))]
             : [];
 
         OnPropertyChanged(nameof(Others));

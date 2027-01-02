@@ -6,6 +6,8 @@ namespace AudioBookGenerator.ViewModels;
 /// <summary>A dialog in which the user chooses one line of a list that can be long.</summary>
 public sealed partial class ChoiceViewModel(string title, string label, IReadOnlyList<ChoiceItem> items, string confirmText) : ObservableObject
 {
+    private readonly IReadOnlyList<ChoiceItem> _items = items;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Shown))]
     private string _filterText = "";
@@ -22,7 +24,7 @@ public sealed partial class ChoiceViewModel(string title, string label, IReadOnl
 
     public string ConfirmText { get; } = confirmText;
 
-    public IReadOnlyList<ChoiceItem> Shown => [.. items.Where(i => Has(i.Name) || Has(i.Detail))];
+    public IReadOnlyList<ChoiceItem> Shown { get; private set; } = items;
 
     /// <summary>Null until the user confirms.</summary>
     public ChoiceItem? Result { get; private set; }
@@ -42,6 +44,7 @@ public sealed partial class ChoiceViewModel(string title, string label, IReadOnl
     /// <summary>What the user does not see cannot be the answer.</summary>
     partial void OnFilterTextChanged(string value)
     {
+        Shown = [.. _items.Where(i => Has(i.Name) || Has(i.Detail))];
         if (Selected is { } selected && !Shown.Contains(selected))
         {
             Selected = null;
